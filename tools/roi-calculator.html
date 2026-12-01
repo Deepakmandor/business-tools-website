@@ -2,201 +2,718 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Free ROI calculator. Calculate investment returns, net profit and ROI percentage.">
-<title>Free ROI Calculator | Business Tools</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<style>
-* { box-sizing: border-box; }
+  <title>ROI Calculator — Free Return on Investment Calculator</title>
 
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f5f7fb;
-  color: #202938;
-}
+  <meta name="description" content="Calculate return on investment, net profit, total investment and break-even value with our free online ROI calculator.">
 
-header {
-  background: #14243a;
-  color: white;
-  padding: 22px 7%;
-}
+  <link rel="stylesheet" href="../assets/css/style.css">
 
-header a {
-  color: white;
-  text-decoration: none;
-}
+  <style>
+    .roi-page {
+      padding: 55px 0 80px;
+    }
 
-main {
-  max-width: 650px;
-  margin: 45px auto;
-  padding: 20px;
-}
+    .breadcrumb {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
 
-.card {
-  background: white;
-  padding: 30px;
-  border-radius: 14px;
-  border: 1px solid #e5e9f0;
-}
+    .breadcrumb a {
+      color: var(--primary);
+    }
 
-h1 { margin-top: 0; }
+    .roi-layout {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 25px;
+      align-items: start;
+    }
 
-label {
-  display: block;
-  font-weight: bold;
-  margin: 18px 0 8px;
-}
+    .roi-panel {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: var(--shadow);
+    }
 
-input {
-  width: 100%;
-  padding: 13px;
-  border: 1px solid #ccd3dd;
-  border-radius: 7px;
-  font-size: 16px;
-}
+    .roi-panel h2 {
+      font-size: 21px;
+      color: var(--dark);
+      margin-bottom: 8px;
+    }
 
-button {
-  width: 100%;
-  padding: 15px;
-  margin-top: 24px;
-  border: none;
-  border-radius: 7px;
-  background: #1769aa;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-}
+    .roi-panel .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 25px;
+    }
 
-button:hover { background: #105487; }
+    .roi-fields {
+      display: grid;
+      gap: 20px;
+    }
 
-.result {
-  display: none;
-  margin-top: 25px;
-  padding: 20px;
-  background: #eef5ff;
-  border-radius: 10px;
-}
+    .roi-field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--dark-soft);
+      margin-bottom: 8px;
+    }
 
-.result p {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
+    .roi-input-wrap {
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      background: white;
+    }
 
-.result strong { text-align: right; }
+    .roi-input-wrap span {
+      padding: 13px 15px;
+      background: #f8fafc;
+      color: var(--muted);
+      border-right: 1px solid var(--border);
+      font-weight: 600;
+    }
 
-.roi {
-  font-size: 30px;
-  font-weight: bold;
-  color: #1769aa;
-}
+    .roi-input-wrap input {
+      width: 100%;
+      min-width: 0;
+      padding: 13px 14px;
+      border: 0;
+      outline: none;
+      color: var(--dark);
+      font-weight: 600;
+    }
 
-.error {
-  color: #c62828;
-  margin-top: 15px;
-}
+    .roi-input-wrap:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99,91,255,.12);
+    }
 
-footer {
-  text-align: center;
-  padding: 25px;
-  color: #667085;
-}
-</style>
+    .roi-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .roi-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 25px;
+    }
+
+    .roi-result {
+      background: linear-gradient(145deg,#f0efff,#ecfeff);
+      border: 1px solid #e0e7ff;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .roi-result-label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .roi-main-value {
+      font-size: clamp(34px,5vw,48px);
+      line-height: 1.2;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin: 8px 0;
+      letter-spacing: -1.5px;
+    }
+
+    .roi-status {
+      display: inline-block;
+      border-radius: 30px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #d1fae5;
+      color: #047857;
+    }
+
+    .roi-status.loss {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .roi-status.neutral {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .roi-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .roi-metric {
+      padding: 17px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+    }
+
+    .roi-metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .roi-metric strong {
+      display: block;
+      color: var(--dark);
+      font-size: 18px;
+      overflow-wrap: anywhere;
+    }
+
+    .roi-explanation {
+      margin-top: 20px;
+      padding: 20px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .roi-explanation h3 {
+      color: var(--dark);
+      font-size: 15px;
+      margin-bottom: 10px;
+    }
+
+    .roi-explanation p {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .roi-error {
+      color: var(--danger);
+      font-size: 13px;
+      margin-top: 15px;
+      display: none;
+    }
+
+    .roi-note {
+      margin-top: 30px;
+      padding: 20px;
+      border-radius: 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media(max-width:750px) {
+      .roi-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .roi-panel {
+        padding: 22px;
+      }
+    }
+
+    @media print {
+      .navbar, .footer, .roi-actions, .breadcrumb {
+        display: none !important;
+      }
+
+      body {
+        background: white;
+      }
+
+      .roi-panel {
+        box-shadow: none;
+      }
+    }
+  </style>
 </head>
 
 <body>
 
-<header>
-  <a href="../index.html">← Business Tools Home</a>
-</header>
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="container nav-container">
+      <a href="../index.html" class="logo">
+        Business<span>Tools.</span>
+      </a>
 
-<main>
-  <div class="card">
-    <h1>ROI Calculator</h1>
-    <p>Calculate your investment return and net profit.</p>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="../index.html">Home</a></li>
+          <li><a href="../index.html#tools" class="active">Tools</a></li>
+          <li><a href="../index.html#about">About</a></li>
+          <li><a href="../index.html#blog">Blog</a></li>
+        </ul>
+      </nav>
 
-    <label for="investment">Initial Investment (₹)</label>
-    <input type="number" id="investment" min="0.01"
-      step="any" placeholder="Example: 100000">
-
-    <label for="costs">Additional Costs (₹)</label>
-    <input type="number" id="costs" min="0"
-      step="any" value="0">
-
-    <label for="finalValue">Final Investment Value (₹)</label>
-    <input type="number" id="finalValue" min="0"
-      step="any" placeholder="Example: 150000">
-
-    <button onclick="calculateROI()">Calculate ROI</button>
-
-    <div id="error" class="error"></div>
-
-    <div class="result" id="result">
-      <h2>Your Results</h2>
-
-      <p>Total Investment: <strong id="total"></strong></p>
-      <p>Final Value: <strong id="final"></strong></p>
-      <p>Net Profit/Loss: <strong id="profit"></strong></p>
-
-      <p>ROI Percentage:</p>
-      <div class="roi" id="roi"></div>
+      <a href="../index.html#tools" class="btn btn-primary">
+        All Tools →
+      </a>
     </div>
-  </div>
-</main>
+  </header>
 
-<footer>
-  © 2026 Business Tools. All rights reserved.
-</footer>
 
-<script>
-function calculateROI() {
-  const investment = Number(document.getElementById("investment").value);
-  const costs = Number(document.getElementById("costs").value);
-  const finalValue = Number(document.getElementById("finalValue").value);
+  <!-- CALCULATOR -->
+  <main class="roi-page">
+    <div class="container">
 
-  const error = document.getElementById("error");
-  const result = document.getElementById("result");
+      <div class="breadcrumb">
+        <a href="../index.html">Home</a> /
+        <a href="../index.html#tools">Tools</a> /
+        ROI Calculator
+      </div>
 
-  error.textContent = "";
-  result.style.display = "none";
+      <div class="section-heading">
+        <span class="hero-badge">FREE INVESTMENT TOOL</span>
 
-  if (
-    document.getElementById("investment").value === "" ||
-    document.getElementById("finalValue").value === "" ||
-    !Number.isFinite(investment) ||
-    !Number.isFinite(costs) ||
-    !Number.isFinite(finalValue) ||
-    investment <= 0 ||
-    costs < 0 ||
-    finalValue < 0
-  ) {
-    error.textContent = "Please enter valid investment, costs and final value.";
-    return;
-  }
+        <h1>ROI Calculator</h1>
 
-  const totalInvestment = investment + costs;
-  const profit = finalValue - totalInvestment;
-  const roi = (profit / totalInvestment) * 100;
+        <p>
+          Calculate your return on investment, net profit,
+          total investment and break-even value instantly.
+        </p>
+      </div>
 
-  const format = value =>
-    "₹" + value.toLocaleString("en-IN", {
-      maximumFractionDigits: 2
-    });
 
-  document.getElementById("total").textContent = format(totalInvestment);
-  document.getElementById("final").textContent = format(finalValue);
-  document.getElementById("profit").textContent = format(profit);
-  document.getElementById("roi").textContent = roi.toFixed(2) + "%";
+      <div class="roi-layout">
 
-  document.getElementById("profit").style.color =
-    profit >= 0 ? "#168044" : "#c62828";
+        <!-- INPUT PANEL -->
+        <section class="roi-panel">
 
-  result.style.display = "block";
-}
-</script>
+          <h2>Investment Details</h2>
+
+          <p class="subtitle">
+            Enter your investment figures below.
+          </p>
+
+          <div class="roi-fields">
+
+            <div class="roi-field">
+              <label for="investment">Initial Investment</label>
+
+              <div class="roi-input-wrap">
+                <span>₹</span>
+                <input
+                  type="number"
+                  id="investment"
+                  min="0"
+                  step="any"
+                  value="100000"
+                  placeholder="Enter initial investment"
+                >
+              </div>
+
+              <p class="roi-hint">
+                The original amount invested.
+              </p>
+            </div>
+
+
+            <div class="roi-field">
+              <label for="costs">Additional Costs</label>
+
+              <div class="roi-input-wrap">
+                <span>₹</span>
+                <input
+                  type="number"
+                  id="costs"
+                  min="0"
+                  step="any"
+                  value="10000"
+                  placeholder="Enter additional costs"
+                >
+              </div>
+
+              <p class="roi-hint">
+                Fees, maintenance, charges or other expenses.
+              </p>
+            </div>
+
+
+            <div class="roi-field">
+              <label for="finalValue">Final Investment Value</label>
+
+              <div class="roi-input-wrap">
+                <span>₹</span>
+                <input
+                  type="number"
+                  id="finalValue"
+                  min="0"
+                  step="any"
+                  value="150000"
+                  placeholder="Enter final value"
+                >
+              </div>
+
+              <p class="roi-hint">
+                The final value or amount received after investment.
+              </p>
+            </div>
+
+          </div>
+
+
+          <div class="roi-actions">
+            <button class="btn btn-primary" id="calculateBtn">
+              Calculate ROI →
+            </button>
+
+            <button class="btn btn-outline" id="resetBtn">
+              Reset
+            </button>
+          </div>
+
+          <p class="roi-error" id="errorMessage" role="alert"></p>
+
+        </section>
+
+
+        <!-- RESULTS PANEL -->
+        <section class="roi-panel">
+
+          <h2>Your Investment Analysis</h2>
+
+          <p class="subtitle">
+            Results update automatically when you change the inputs.
+          </p>
+
+          <div class="roi-result">
+
+            <div class="roi-result-label">
+              Return on Investment
+            </div>
+
+            <div class="roi-main-value" id="roiValue">
+              36.36%
+            </div>
+
+            <span class="roi-status" id="roiStatus">
+              Profitable Investment
+            </span>
+
+          </div>
+
+
+          <div class="roi-metrics">
+
+            <div class="roi-metric">
+              <span>Total Investment</span>
+              <strong id="totalInvestment">₹1,10,000</strong>
+            </div>
+
+            <div class="roi-metric">
+              <span>Net Profit / Loss</span>
+              <strong id="netProfit">₹40,000</strong>
+            </div>
+
+            <div class="roi-metric">
+              <span>Final Value</span>
+              <strong id="finalResult">₹1,50,000</strong>
+            </div>
+
+            <div class="roi-metric">
+              <span>Break-even Value</span>
+              <strong id="breakEven">₹1,10,000</strong>
+            </div>
+
+          </div>
+
+
+          <div class="roi-explanation">
+            <h3>How is ROI calculated?</h3>
+
+            <p>
+              <strong>ROI = (Net Profit ÷ Total Investment) × 100</strong>
+            </p>
+
+            <p>
+              Total Investment = Initial Investment + Additional Costs
+            </p>
+
+            <p>
+              Net Profit = Final Investment Value − Total Investment
+            </p>
+          </div>
+
+
+          <div class="roi-actions">
+            <button class="btn btn-outline" id="copyBtn">
+              Copy Results
+            </button>
+
+            <button class="btn btn-outline" id="downloadBtn">
+              Download CSV
+            </button>
+
+            <button class="btn btn-outline" id="printBtn">
+              Print
+            </button>
+          </div>
+
+        </section>
+
+      </div>
+
+
+      <div class="roi-note">
+        <strong>Important:</strong> This calculator provides a basic
+        ROI estimate based on the figures you enter. It does not account
+        for taxes, inflation, time value of money or other unlisted costs.
+        A positive ROI does not guarantee future returns.
+      </div>
+
+
+      <!-- EDUCATIONAL CONTENT -->
+      <section class="content-card" style="margin-top:35px;">
+
+        <h2>What is Return on Investment (ROI)?</h2>
+
+        <p>
+          Return on Investment (ROI) is a financial metric used to
+          evaluate the profitability of an investment. It compares
+          the net profit or loss with the total amount invested.
+        </p>
+
+        <h3>Why is ROI important?</h3>
+
+        <p>
+          ROI helps investors and business owners compare opportunities,
+          understand profitability and evaluate how effectively
+          their money is being used.
+        </p>
+
+        <h3>Example</h3>
+
+        <p>
+          Suppose you invest ₹1,00,000 and spend another ₹10,000
+          on additional costs. Your final investment value becomes
+          ₹1,50,000.
+        </p>
+
+        <p>
+          Your total investment is ₹1,10,000 and your net profit
+          is ₹40,000. Your ROI is therefore 36.36%.
+        </p>
+
+      </section>
+
+    </div>
+  </main>
+
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+
+      <div class="footer-grid">
+
+        <div>
+          <h3>BusinessTools.</h3>
+          <p>
+            Free online calculators and practical tools
+            for business, finance and productivity.
+          </p>
+        </div>
+
+        <div>
+          <h4>Quick Links</h4>
+          <a href="../index.html">Home</a>
+          <a href="../index.html#tools">All Tools</a>
+          <a href="../index.html#about">About</a>
+        </div>
+
+        <div>
+          <h4>Popular Tools</h4>
+          <a href="./roi-calculator.html">ROI Calculator</a>
+          <a href="../index.html#tools">More Tools Coming Soon</a>
+        </div>
+
+      </div>
+
+      <div class="footer-bottom">
+        © <span data-current-year></span> BusinessTools.
+        All rights reserved.
+      </div>
+
+    </div>
+  </footer>
+
+
+  <script src="../assets/js/common.js"></script>
+
+  <script>
+    const investmentInput = document.getElementById("investment");
+    const costsInput = document.getElementById("costs");
+    const finalValueInput = document.getElementById("finalValue");
+
+    const roiValue = document.getElementById("roiValue");
+    const roiStatus = document.getElementById("roiStatus");
+    const totalInvestment = document.getElementById("totalInvestment");
+    const netProfit = document.getElementById("netProfit");
+    const finalResult = document.getElementById("finalResult");
+    const breakEven = document.getElementById("breakEven");
+    const errorMessage = document.getElementById("errorMessage");
+
+    let latestResults = null;
+
+    function currency(value) {
+      return new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 2
+      }).format(value);
+    }
+
+    function calculateROI() {
+      const initial = Number(investmentInput.value);
+      const costs = Number(costsInput.value);
+      const final = Number(finalValueInput.value);
+
+      if (
+        investmentInput.value.trim() === "" ||
+        costsInput.value.trim() === "" ||
+        finalValueInput.value.trim() === "" ||
+        !Number.isFinite(initial) ||
+        !Number.isFinite(costs) ||
+        !Number.isFinite(final) ||
+        initial <= 0 ||
+        costs < 0 ||
+        final < 0
+      ) {
+        errorMessage.textContent =
+          "Enter a valid initial investment greater than zero. Costs and final value cannot be negative.";
+        errorMessage.style.display = "block";
+        return;
+      }
+
+      const total = initial + costs;
+      const profit = final - total;
+      const roi = (profit / total) * 100;
+
+      if (!Number.isFinite(roi)) {
+        errorMessage.textContent = "Unable to calculate ROI. Check your inputs.";
+        errorMessage.style.display = "block";
+        return;
+      }
+
+      errorMessage.style.display = "none";
+
+      latestResults = {
+        initial,
+        costs,
+        total,
+        final,
+        profit,
+        roi
+      };
+
+      roiValue.textContent = roi.toFixed(2) + "%";
+      totalInvestment.textContent = currency(total);
+      netProfit.textContent = currency(profit);
+      finalResult.textContent = currency(final);
+      breakEven.textContent = currency(total);
+
+      if (profit > 0) {
+        roiStatus.textContent = "Profitable Investment";
+        roiStatus.className = "roi-status";
+        netProfit.style.color = "#059669";
+      } else if (profit < 0) {
+        roiStatus.textContent = "Investment Loss";
+        roiStatus.className = "roi-status loss";
+        netProfit.style.color = "#dc2626";
+      } else {
+        roiStatus.textContent = "Break-even";
+        roiStatus.className = "roi-status neutral";
+        netProfit.style.color = "#92400e";
+      }
+    }
+
+    function resetCalculator() {
+      investmentInput.value = "100000";
+      costsInput.value = "10000";
+      finalValueInput.value = "150000";
+      calculateROI();
+    }
+
+    function getReport() {
+      if (!latestResults) return "";
+
+      const r = latestResults;
+
+      return [
+        ["Metric", "Value"],
+        ["Initial Investment", r.initial],
+        ["Additional Costs", r.costs],
+        ["Total Investment", r.total],
+        ["Final Investment Value", r.final],
+        ["Net Profit / Loss", r.profit],
+        ["ROI Percentage", r.roi.toFixed(2) + "%"]
+      ];
+    }
+
+    investmentInput.addEventListener("input", calculateROI);
+    costsInput.addEventListener("input", calculateROI);
+    finalValueInput.addEventListener("input", calculateROI);
+
+    document.getElementById("calculateBtn")
+      .addEventListener("click", calculateROI);
+
+    document.getElementById("resetBtn")
+      .addEventListener("click", resetCalculator);
+
+    document.getElementById("copyBtn")
+      .addEventListener("click", async () => {
+        if (!latestResults) return;
+
+        const r = latestResults;
+
+        const report =
+          "ROI CALCULATOR RESULTS\n\n" +
+          "Initial Investment: " + currency(r.initial) + "\n" +
+          "Additional Costs: " + currency(r.costs) + "\n" +
+          "Total Investment: " + currency(r.total) + "\n" +
+          "Final Value: " + currency(r.final) + "\n" +
+          "Net Profit / Loss: " + currency(r.profit) + "\n" +
+          "ROI: " + r.roi.toFixed(2) + "%";
+
+        try {
+          await navigator.clipboard.writeText(report);
+          alert("Results copied successfully!");
+        } catch (error) {
+          alert("Copy is unavailable in this browser. Please use Print or Download CSV.");
+        }
+      });
+
+    document.getElementById("downloadBtn")
+      .addEventListener("click", () => {
+        if (!latestResults) return;
+
+        downloadCSV("roi-calculator-results.csv", getReport());
+      });
+
+    document.getElementById("printBtn")
+      .addEventListener("click", () => {
+        window.print();
+      });
+
+    calculateROI();
+  </script>
 
 </body>
 </html>
