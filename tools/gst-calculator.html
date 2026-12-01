@@ -339,6 +339,11 @@
 
       document.getElementById("taxLabelTwo").textContent = taxLabelTwo;
 
+const secondTaxCard = document.getElementById("taxLabelTwo").closest(".result-card");
+
+secondTaxCard.style.display =
+  transactionType === "inter" ? "none" : "block";
+
       document.getElementById("taxValueTwo").textContent =
         taxValueTwo === null ? "—" : formatCurrency(taxValueTwo);
 
