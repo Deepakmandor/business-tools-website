@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Free ROI calculator. Calculate investment returns, net profit and ROI percentage.">
+<title>Free ROI Calculator | Business Tools</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f7fb;
+  color: #202938;
+}
+
+header {
+  background: #14243a;
+  color: white;
+  padding: 22px 7%;
+}
+
+header a {
+  color: white;
+  text-decoration: none;
+}
+
+main {
+  max-width: 650px;
+  margin: 45px auto;
+  padding: 20px;
+}
+
+.card {
+  background: white;
+  padding: 30px;
+  border-radius: 14px;
+  border: 1px solid #e5e9f0;
+}
+
+h1 { margin-top: 0; }
+
+label {
+  display: block;
+  font-weight: bold;
+  margin: 18px 0 8px;
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ccd3dd;
+  border-radius: 7px;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 24px;
+  border: none;
+  border-radius: 7px;
+  background: #1769aa;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover { background: #105487; }
+
+.result {
+  display: none;
+  margin-top: 25px;
+  padding: 20px;
+  background: #eef5ff;
+  border-radius: 10px;
+}
+
+.result p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.result strong { text-align: right; }
+
+.roi {
+  font-size: 30px;
+  font-weight: bold;
+  color: #1769aa;
+}
+
+.error {
+  color: #c62828;
+  margin-top: 15px;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #667085;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <a href="../index.html">← Business Tools Home</a>
+</header>
+
+<main>
+  <div class="card">
+    <h1>ROI Calculator</h1>
+    <p>Calculate your investment return and net profit.</p>
+
+    <label for="investment">Initial Investment (₹)</label>
+    <input type="number" id="investment" min="0.01"
+      step="any" placeholder="Example: 100000">
+
+    <label for="costs">Additional Costs (₹)</label>
+    <input type="number" id="costs" min="0"
+      step="any" value="0">
+
+    <label for="finalValue">Final Investment Value (₹)</label>
+    <input type="number" id="finalValue" min="0"
+      step="any" placeholder="Example: 150000">
+
+    <button onclick="calculateROI()">Calculate ROI</button>
+
+    <div id="error" class="error"></div>
+
+    <div class="result" id="result">
+      <h2>Your Results</h2>
+
+      <p>Total Investment: <strong id="total"></strong></p>
+      <p>Final Value: <strong id="final"></strong></p>
+      <p>Net Profit/Loss: <strong id="profit"></strong></p>
+
+      <p>ROI Percentage:</p>
+      <div class="roi" id="roi"></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  © 2026 Business Tools. All rights reserved.
+</footer>
+
+<script>
+function calculateROI() {
+  const investment = Number(document.getElementById("investment").value);
+  const costs = Number(document.getElementById("costs").value);
+  const finalValue = Number(document.getElementById("finalValue").value);
+
+  const error = document.getElementById("error");
+  const result = document.getElementById("result");
+
+  error.textContent = "";
+  result.style.display = "none";
+
+  if (
+    document.getElementById("investment").value === "" ||
+    document.getElementById("finalValue").value === "" ||
+    !Number.isFinite(investment) ||
+    !Number.isFinite(costs) ||
+    !Number.isFinite(finalValue) ||
+    investment <= 0 ||
+    costs < 0 ||
+    finalValue < 0
+  ) {
+    error.textContent = "Please enter valid investment, costs and final value.";
+    return;
+  }
+
+  const totalInvestment = investment + costs;
+  const profit = finalValue - totalInvestment;
+  const roi = (profit / totalInvestment) * 100;
+
+  const format = value =>
+    "₹" + value.toLocaleString("en-IN", {
+      maximumFractionDigits: 2
+    });
+
+  document.getElementById("total").textContent = format(totalInvestment);
+  document.getElementById("final").textContent = format(finalValue);
+  document.getElementById("profit").textContent = format(profit);
+  document.getElementById("roi").textContent = roi.toFixed(2) + "%";
+
+  document.getElementById("profit").style.color =
+    profit >= 0 ? "#168044" : "#c62828";
+
+  result.style.display = "block";
+}
+</script>
+
+</body>
+</html>
