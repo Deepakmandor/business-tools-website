@@ -4,109 +4,370 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Free online business and finance calculators and tools.">
-  <title>Business Tools - Free Online Calculators</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      color: #202938;
-      background: #f5f7fb;
-    }
-    header {
-      background: #14243a;
-      color: white;
-      padding: 24px 7%;
-    }
-    header h1 { margin: 0; font-size: 27px; }
-    nav { margin-top: 15px; }
-    nav a {
-      color: white;
-      text-decoration: none;
-      margin-right: 20px;
-    }
-    .hero {
-      text-align: center;
-      padding: 65px 20px;
-      background: white;
-    }
-    .hero h2 { font-size: 36px; margin-bottom: 12px; }
-    .hero p { color: #667085; font-size: 17px; }
-    .tools {
-      max-width: 1050px;
-      margin: 40px auto;
-      padding: 0 20px;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 20px;
-    }
-    .tool {
-      background: white;
-      border: 1px solid #e5e9f0;
-      border-radius: 12px;
-      padding: 25px;
-    }
-    .tool h3 { margin-top: 0; }
-    .tool p { color: #667085; line-height: 1.5; }
-    .tool a {
-      color: #1769aa;
-      text-decoration: none;
-      font-weight: bold;
-    }
-    footer {
-      text-align: center;
-      padding: 30px;
-      color: #667085;
-    }
-  </style>
+
+  <title>Business Tools Hub — Free Online Calculators & Tools</title>
+
+  <meta name="description" content="Use free online business, finance and investment calculators. Calculate ROI and explore practical tools to make smarter financial decisions.">
+
+  <meta name="theme-color" content="#635bff">
+
+  <link rel="stylesheet" href="./assets/css/style.css">
 </head>
+
 <body>
-  <header>
-    <h1>Business Tools</h1>
-    <nav>
-      <a href="index.html">Home</a>
-      <a href="#tools">Tools</a>
-      <a href="blog.html">Blog</a>
-    </nav>
+
+  <!-- NAVIGATION -->
+  <header class="navbar">
+    <div class="container nav-container">
+
+      <a href="./index.html" class="logo">
+        Business<span>Tools.</span>
+      </a>
+
+      <nav>
+        <ul class="nav-links">
+          <li><a href="./index.html" class="active">Home</a></li>
+          <li><a href="#tools">Tools</a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="#blog">Blog</a></li>
+        </ul>
+      </nav>
+
+      <a href="#tools" class="btn btn-primary">Explore Tools →</a>
+
+    </div>
   </header>
 
-  <section class="hero">
-    <h2>Free Tools for Smarter Decisions</h2>
-    <p>Simple online calculators and useful business tools.</p>
-  </section>
 
-  <main class="tools" id="tools">
-    <h2>Explore Our Tools</h2>
-    <div class="grid">
-      <div class="tool">
-        <h3>ROI Calculator</h3>
-        <p>Calculate your return on investment.</p>
-        <a href="tools/roi-calculator.html">Use Calculator →</a>
-      </div>
-      <div class="tool">
-        <h3>Profit Calculator</h3>
-        <p>Calculate business profit and margins.</p>
-        <a href="tools/profit-calculator.html">Use Calculator →</a>
-      </div>
-      <div class="tool">
-        <h3>EMI Calculator</h3>
-        <p>Estimate monthly loan payments.</p>
-        <a href="tools/emi-calculator.html">Use Calculator →</a>
-      </div>
-      <div class="tool">
-        <h3>Rental Yield Calculator</h3>
-        <p>Estimate annual rental yield.</p>
-        <a href="tools/rental-yield.html">Use Calculator →</a>
+  <!-- HERO SECTION -->
+  <section class="hero">
+    <div class="container">
+
+      <div class="hero-content">
+
+        <span class="hero-badge">
+          FREE ONLINE BUSINESS & FINANCE TOOLS
+        </span>
+
+        <h1>
+          Make Smarter Decisions<br>
+          With <span class="gradient-text">Powerful Free Tools.</span>
+        </h1>
+
+        <p>
+          Simple, practical and easy-to-use online calculators
+          designed to help you understand numbers, evaluate
+          opportunities and make better financial decisions.
+        </p>
+
+        <div class="calculator-actions" style="justify-content:center;">
+          <a href="#tools" class="btn btn-primary">
+            Explore Free Tools →
+          </a>
+
+          <a href="#about" class="btn btn-outline">
+            Learn More
+          </a>
+        </div>
+
+        <div class="search-box">
+          <input
+            type="search"
+            id="toolSearch"
+            placeholder="Search calculators and tools..."
+            aria-label="Search tools"
+            oninput="filterCards('toolSearch', '.tool-card')"
+          >
+
+          <button
+            class="btn btn-primary"
+            onclick="filterCards('toolSearch', '.tool-card')"
+          >
+            Search
+          </button>
+        </div>
+
       </div>
     </div>
-  </main>
+  </section>
 
-  <footer>
-    <p>© 2026 Business Tools. All rights reserved.</p>
+
+  <!-- TOOLS SECTION -->
+  <section class="section" id="tools">
+    <div class="container">
+
+      <div class="section-heading">
+        <span class="hero-badge">OUR TOOL COLLECTION</span>
+
+        <h2>Free Online Calculators & Tools</h2>
+
+        <p>
+          Explore useful calculators for business, finance,
+          investments and everyday decision-making.
+        </p>
+      </div>
+
+
+      <div class="tools-grid">
+
+        <!-- ROI CALCULATOR -->
+        <article class="tool-card">
+          <div class="tool-icon">📈</div>
+
+          <h3>ROI Calculator</h3>
+
+          <p>
+            Calculate return on investment, total investment,
+            net profit and ROI percentage.
+          </p>
+
+          <a
+            href="./tools/roi-calculator.html"
+            class="tool-link"
+          >
+            Use ROI Calculator →
+          </a>
+        </article>
+
+
+        <!-- PROFIT CALCULATOR -->
+        <article class="tool-card">
+          <div class="tool-icon">💰</div>
+
+          <h3>Profit Calculator</h3>
+
+          <p>
+            Calculate revenue, expenses, gross profit
+            and net profit.
+          </p>
+
+          <span class="text-muted">Coming Soon</span>
+        </article>
+
+
+        <!-- EMI CALCULATOR -->
+        <article class="tool-card">
+          <div class="tool-icon">🏦</div>
+
+          <h3>EMI Calculator</h3>
+
+          <p>
+            Estimate monthly loan payments, total interest
+            and repayment amount.
+          </p>
+
+          <span class="text-muted">Coming Soon</span>
+        </article>
+
+
+        <!-- RENTAL YIELD -->
+        <article class="tool-card">
+          <div class="tool-icon">🏢</div>
+
+          <h3>Rental Yield Calculator</h3>
+
+          <p>
+            Calculate gross and net rental yield
+            to evaluate property returns.
+          </p>
+
+          <span class="text-muted">Coming Soon</span>
+        </article>
+
+
+        <!-- MORE TOOLS -->
+        <article class="tool-card">
+          <div class="tool-icon">🧮</div>
+
+          <h3>Business Calculators</h3>
+
+          <p>
+            Practical calculators to simplify
+            everyday business calculations.
+          </p>
+
+          <span class="text-muted">More Tools Coming Soon</span>
+        </article>
+
+
+        <!-- FINANCE TOOLS -->
+        <article class="tool-card">
+          <div class="tool-icon">💹</div>
+
+          <h3>Finance Tools</h3>
+
+          <p>
+            Explore tools for financial planning,
+            analysis and smarter decisions.
+          </p>
+
+          <span class="text-muted">More Tools Coming Soon</span>
+        </article>
+
+      </div>
+
+      <p
+        id="noResults"
+        class="text-center text-muted mt-20"
+        style="display:none;"
+      >
+        No matching tools found. Try another search.
+      </p>
+
+    </div>
+  </section>
+
+
+  <!-- ABOUT SECTION -->
+  <section class="section" id="about" style="background:#ffffff;">
+    <div class="container">
+
+      <div class="section-heading">
+        <span class="hero-badge">WHY USE OUR PLATFORM?</span>
+
+        <h2>Tools That Make Complex Numbers Simple</h2>
+
+        <p>
+          Our goal is to make useful business and financial
+          calculations accessible to everyone.
+        </p>
+      </div>
+
+      <div class="tools-grid">
+
+        <div class="content-card">
+          <div class="tool-icon">⚡</div>
+
+          <h3>Simple to Use</h3>
+
+          <p>
+            Easy interfaces designed to help you get
+            results without unnecessary complexity.
+          </p>
+        </div>
+
+        <div class="content-card">
+          <div class="tool-icon">🎯</div>
+
+          <h3>Practical Results</h3>
+
+          <p>
+            Understand important numbers and evaluate
+            different scenarios with useful calculators.
+          </p>
+        </div>
+
+        <div class="content-card">
+          <div class="tool-icon">🌐</div>
+
+          <h3>Accessible Online</h3>
+
+          <p>
+            Use our tools directly in your browser
+            without installing additional software.
+          </p>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- BLOG SECTION -->
+  <section class="section" id="blog">
+    <div class="container">
+
+      <div class="section-heading">
+        <span class="hero-badge">LEARN & UNDERSTAND</span>
+
+        <h2>Business & Finance Knowledge</h2>
+
+        <p>
+          Explore practical guides, explanations and
+          educational articles to improve your understanding
+          of business and finance.
+        </p>
+
+        <p class="mt-20">
+          <span class="text-muted">
+            Articles are being prepared. Stay tuned.
+          </span>
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+
+      <div class="footer-grid">
+
+        <div>
+          <h3>BusinessTools.</h3>
+
+          <p>
+            Free online calculators and practical resources
+            for business, finance and investment decisions.
+          </p>
+        </div>
+
+        <div>
+          <h4>Quick Links</h4>
+
+          <a href="./index.html">Home</a>
+          <a href="#tools">All Tools</a>
+          <a href="#about">About Us</a>
+          <a href="#blog">Blog</a>
+        </div>
+
+        <div>
+          <h4>Popular Tools</h4>
+
+          <a href="./tools/roi-calculator.html">
+            ROI Calculator
+          </a>
+
+          <a href="#tools">Profit Calculator</a>
+          <a href="#tools">EMI Calculator</a>
+          <a href="#tools">Rental Yield Calculator</a>
+        </div>
+
+      </div>
+
+      <div class="footer-bottom">
+        © <span data-current-year></span> BusinessTools.
+        All rights reserved.
+      </div>
+
+    </div>
   </footer>
+
+
+  <script src="./assets/js/common.js"></script>
+
+  <script>
+    const searchInput = document.getElementById("toolSearch");
+    const noResults = document.getElementById("noResults");
+
+    searchInput.addEventListener("input", function () {
+      const cards = document.querySelectorAll(".tool-card");
+
+      let visibleCount = 0;
+
+      cards.forEach(card => {
+        if (card.style.display !== "none") {
+          visibleCount++;
+        }
+      });
+
+      noResults.style.display =
+        visibleCount === 0 ? "block" : "none";
+    });
+  </script>
+
 </body>
 </html>
-
