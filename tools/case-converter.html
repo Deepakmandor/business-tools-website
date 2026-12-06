@@ -1,0 +1,229 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Free online Case Converter. Convert text to uppercase, lowercase, title case, sentence case, camelCase, snake_case and more.">
+  <title>Case Converter - BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .case-wrap{max-width:1000px;margin:40px auto;padding:24px;background:#fff;border:1px solid #e5e5e5;border-radius:14px}
+    .case-wrap h1{text-align:center;margin-bottom:8px}
+    .case-sub{text-align:center;color:#666;margin-bottom:28px}
+    .case-label{display:block;font-weight:600;margin:16px 0 8px}
+    .case-area{width:100%;min-height:190px;padding:14px;border:1px solid #ccc;border-radius:9px;font:15px/1.6 Arial,sans-serif;resize:vertical}
+    .case-buttons{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 20px}
+    .case-buttons button,.case-actions button{border:0;border-radius:7px;padding:11px 15px;cursor:pointer;font-weight:600;background:#eee;color:#333}
+    .case-buttons button.active,.case-actions button.primary{background:#424242;color:white}
+    .case-buttons button:hover,.case-actions button:hover{opacity:.85}
+    .case-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+    .case-note{font-size:13px;color:#777;margin-top:16px;line-height:1.5}
+    .case-status{font-size:13px;color:#557b48;margin-top:10px;min-height:18px}
+    @media(max-width:600px){.case-wrap{margin:20px 10px;padding:16px}.case-buttons button{flex:1 1 42%}}
+  </style>
+</head>
+<body>
+
+  <main class="case-wrap">
+    <h1>Case Converter</h1>
+    <p class="case-sub">Convert text into uppercase, lowercase, title case and more.</p>
+
+    <label class="case-label" for="sourceText">Enter or paste your text</label>
+    <textarea id="sourceText" class="case-area" placeholder="Type or paste your text here..."></textarea>
+
+    <label class="case-label">Choose conversion type</label>
+    <div class="case-buttons" id="caseButtons">
+      <button type="button" data-mode="upper" class="active">UPPERCASE</button>
+      <button type="button" data-mode="lower">lowercase</button>
+      <button type="button" data-mode="title">Title Case</button>
+      <button type="button" data-mode="sentence">Sentence case</button>
+      <button type="button" data-mode="capitalize">Capitalize Each Word</button>
+      <button type="button" data-mode="toggle">tOGGLE cASE</button>
+      <button type="button" data-mode="alternating">aLtErNaTiNg</button>
+      <button type="button" data-mode="camel">camelCase</button>
+      <button type="button" data-mode="pascal">PascalCase</button>
+      <button type="button" data-mode="snake">snake_case</button>
+      <button type="button" data-mode="kebab">kebab-case</button>
+      <button type="button" data-mode="constant">CONSTANT_CASE</button>
+    </div>
+
+    <label class="case-label" for="resultText">Converted text</label>
+    <textarea id="resultText" class="case-area" readonly placeholder="Your converted text will appear here..."></textarea>
+
+    <div class="case-actions">
+      <button type="button" class="primary" id="copyBtn">Copy Result</button>
+      <button type="button" id="downloadBtn">Download TXT</button>
+      <button type="button" id="useBtn">Use Result as Input</button>
+      <button type="button" id="clearBtn">Clear All</button>
+    </div>
+
+    <div class="case-status" id="status" aria-live="polite"></div>
+    <p class="case-note">
+      Privacy: Text conversion happens in your browser. Your text is not uploaded to a server.
+      Review names, acronyms and technical terms after conversion because automatic case conversion
+      may change their original capitalization.
+    </p>
+  </main>
+
+<script>
+(() => {
+  const source = document.getElementById("sourceText");
+  const result = document.getElementById("resultText");
+  const buttons = document.querySelectorAll("#caseButtons button");
+  const status = document.getElementById("status");
+  let currentMode = "upper";
+
+  function wordsFrom(text) {
+    return text.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) || [];
+  }
+
+  function titleCase(text) {
+    return text.toLowerCase().replace(
+      /(^|[\s\-–—])([\p{L}\p{N}])/gu,
+      (_, separator, letter) => separator + letter.toLocaleUpperCase()
+    );
+  }
+
+  function sentenceCase(text) {
+    let start = true;
+    return text.toLowerCase().replace(/[\s\S]/gu, char => {
+      if (start && /\p{L}/u.test(char)) {
+        start = false;
+        return char.toLocaleUpperCase();
+      }
+      if (/[.!?。！？]/u.test(char)) start = true;
+      return char;
+    });
+  }
+
+  function capitalizeEachWord(text) {
+    return text.toLowerCase().replace(
+      /(^|[\s\-–—])([\p{L}\p{N}])/gu,
+      (_, separator, letter) => separator + letter.toLocaleUpperCase()
+    );
+  }
+
+  function toggleCase(text) {
+    return [...text].map(char => {
+      const upper = char.toLocaleUpperCase();
+      const lower = char.toLocaleLowerCase();
+      if (char === upper && char !== lower) return lower;
+      if (char === lower && char !== upper) return upper;
+      return char;
+    }).join("");
+  }
+
+  function alternatingCase(text) {
+    let index = 0;
+    return [...text].map(char => {
+      if (!/\p{L}/u.test(char)) return char;
+      const output = index % 2 === 0
+        ? char.toLocaleLowerCase()
+        : char.toLocaleUpperCase();
+      index++;
+      return output;
+    }).join("");
+  }
+
+  function splitForCode(text) {
+    return text
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .replace(/([A-Z])([A-Z][a-z])/g, "$1 $2")
+      .match(/[\p{L}\p{N}]+/gu) || [];
+  }
+
+  function convert(text, mode) {
+    switch (mode) {
+      case "upper": return text.toLocaleUpperCase();
+      case "lower": return text.toLocaleLowerCase();
+      case "title": return titleCase(text);
+      case "sentence": return sentenceCase(text);
+      case "capitalize": return capitalizeEachWord(text);
+      case "toggle": return toggleCase(text);
+      case "alternating": return alternatingCase(text);
+      case "camel": {
+        const parts = splitForCode(text).map(w => w.toLocaleLowerCase());
+        return parts.map((w, i) => i === 0 ? w :
+          w.charAt(0).toLocaleUpperCase() + w.slice(1)).join("");
+      }
+      case "pascal":
+        return splitForCode(text).map(w => {
+          w = w.toLocaleLowerCase();
+          return w.charAt(0).toLocaleUpperCase() + w.slice(1);
+        }).join("");
+      case "snake":
+        return splitForCode(text).map(w => w.toLocaleLowerCase()).join("_");
+      case "kebab":
+        return splitForCode(text).map(w => w.toLocaleLowerCase()).join("-");
+      case "constant":
+        return splitForCode(text).map(w => w.toLocaleUpperCase()).join("_");
+      default: return text;
+    }
+  }
+
+  function update() {
+    result.value = convert(source.value, currentMode);
+    status.textContent = "";
+  }
+
+  buttons.forEach(button => {
+    button.addEventListener("click", () => {
+      currentMode = button.dataset.mode;
+      buttons.forEach(item => item.classList.remove("active"));
+      button.classList.add("active");
+      update();
+    });
+  });
+
+  source.addEventListener("input", update);
+
+  document.getElementById("copyBtn").addEventListener("click", async () => {
+    if (!result.value) {
+      status.textContent = "Enter some text first.";
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(result.value);
+      status.textContent = "Converted text copied.";
+    } catch {
+      result.select();
+      status.textContent = "Select the result and copy it manually.";
+    }
+  });
+
+  document.getElementById("downloadBtn").addEventListener("click", () => {
+    if (!result.value) {
+      status.textContent = "Enter some text first.";
+      return;
+    }
+    const blob = new Blob(["\uFEFF" + result.value], {
+      type: "text/plain;charset=utf-8"
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "converted-text.txt";
+    link.click();
+    URL.revokeObjectURL(url);
+    status.textContent = "TXT download started.";
+  });
+
+  document.getElementById("useBtn").addEventListener("click", () => {
+    source.value = result.value;
+    update();
+    status.textContent = "Result moved into the input box.";
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    source.value = "";
+    result.value = "";
+    status.textContent = "Text cleared.";
+    source.focus();
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
