@@ -1,0 +1,336 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Extract PDF Pages - BusinessTools</title>
+<meta name="description" content="Extract selected pages from a PDF, preview the new document and download it.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#252525;font-family:Arial,sans-serif}
+.container{max-width:1050px;margin:35px auto;padding:20px}
+.header{text-align:center;margin-bottom:28px}
+.header h1{font-size:30px;margin:0 0 10px}
+.header p{color:#666;margin:0}
+.panel{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:24px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 16px}
+.upload{border:2px dashed #b9a18f;border-radius:10px;padding:30px;text-align:center;background:#fcfaf8}
+.upload input{max-width:100%;margin-top:14px}
+button{border:0;border-radius:7px;padding:11px 17px;background:#424242;color:#fff;cursor:pointer;font-size:14px}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.secondary{background:#eee;color:#333}
+button.primary{background:#ad7254}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+.stat{background:#f5f3f1;padding:12px 16px;border-radius:8px;font-size:14px}
+.stat strong{display:block;font-size:20px;margin-bottom:3px}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px;margin-top:18px}
+.page{border:2px solid #e5e5e5;border-radius:9px;padding:9px;cursor:pointer;background:#fff;position:relative}
+.page.selected{border-color:#ad7254;background:#fcf7f3}
+.page canvas{width:100%;height:auto;display:block;background:#eee;border-radius:4px}
+.page-label{font-size:13px;text-align:center;margin-top:8px;font-weight:600}
+.page input{margin-right:6px;accent-color:#ad7254}
+.status{font-size:14px;color:#555;margin-top:12px;white-space:pre-wrap}
+.error{color:#b42318}
+.success{color:#18794e}
+.preview{width:100%;height:600px;border:1px solid #ddd;border-radius:8px}
+.hidden{display:none}
+.note{font-size:13px;color:#777;line-height:1.5}
+@media(max-width:600px){
+.container{margin:12px auto;padding:12px}
+.panel{padding:16px}
+.header h1{font-size:25px}
+.preview{height:450px}
+.pages{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<main class="container">
+  <header class="header">
+    <h1>Extract PDF Pages</h1>
+    <p>Select the pages you need and create a new PDF document.</p>
+  </header>
+
+  <section class="panel">
+    <h2>1. Upload PDF</h2>
+    <div class="upload">
+      <strong>Select your PDF file</strong>
+      <br>
+      <input type="file" id="pdfFile" accept="application/pdf">
+      <p class="note">Maximum file size: 25 MB | Maximum pages: 100</p>
+    </div>
+    <div id="status" class="status">Choose a PDF file to get started.</div>
+  </section>
+
+  <section class="panel hidden" id="selectionPanel">
+    <h2>2. Select pages to extract</h2>
+    <div class="stats">
+      <div class="stat"><strong id="totalCount">0</strong>Total pages</div>
+      <div class="stat"><strong id="selectedCount">0</strong>Selected pages</div>
+    </div>
+
+    <div class="actions">
+      <button class="secondary" id="selectAll">Select All</button>
+      <button class="secondary" id="clearAll">Clear Selection</button>
+    </div>
+
+    <div id="pages" class="pages"></div>
+
+    <div class="actions">
+      <button class="primary" id="extractBtn">Extract Selected Pages</button>
+    </div>
+    <p class="note">The extracted PDF will follow the original page order.</p>
+  </section>
+
+  <section class="panel hidden" id="resultPanel">
+    <h2>3. Preview extracted PDF</h2>
+    <div id="resultStatus" class="status success"></div>
+    <iframe id="preview" class="preview" title="Extracted PDF preview"></iframe>
+    <div class="actions">
+      <button class="primary" id="downloadBtn">Download Extracted PDF</button>
+      <button class="secondary" id="resetBtn">Start Again</button>
+    </div>
+  </section>
+</main>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const fileInput = document.getElementById("pdfFile");
+const statusBox = document.getElementById("status");
+const selectionPanel = document.getElementById("selectionPanel");
+const resultPanel = document.getElementById("resultPanel");
+const pagesContainer = document.getElementById("pages");
+const extractBtn = document.getElementById("extractBtn");
+
+let originalBytes = null;
+let pageCount = 0;
+let selectedPages = new Set();
+let outputBlob = null;
+let outputUrl = null;
+let operationId = 0;
+
+function setStatus(message, type = "") {
+  statusBox.textContent = message;
+  statusBox.className = "status " + type;
+}
+
+function updateSelection() {
+  document.getElementById("selectedCount").textContent = selectedPages.size;
+
+  document.querySelectorAll(".page").forEach(card => {
+    const pageNumber = Number(card.dataset.page);
+    const checkbox = card.querySelector("input");
+    const isSelected = selectedPages.has(pageNumber);
+    card.classList.toggle("selected", isSelected);
+    checkbox.checked = isSelected;
+  });
+}
+
+function togglePage(pageNumber) {
+  if (selectedPages.has(pageNumber)) {
+    selectedPages.delete(pageNumber);
+  } else {
+    selectedPages.add(pageNumber);
+  }
+  updateSelection();
+}
+
+fileInput.addEventListener("change", async () => {
+  const currentOperation = ++operationId;
+  const file = fileInput.files[0];
+
+  selectionPanel.classList.add("hidden");
+  resultPanel.classList.add("hidden");
+  pagesContainer.innerHTML = "";
+  selectedPages.clear();
+  originalBytes = null;
+  pageCount = 0;
+
+  if (outputUrl) URL.revokeObjectURL(outputUrl);
+  outputUrl = null;
+  outputBlob = null;
+
+  if (!file) return;
+
+  if (file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")) {
+    setStatus("Please select a valid PDF file.", "error");
+    return;
+  }
+
+  if (file.size > 25 * 1024 * 1024) {
+    setStatus("File is larger than 25 MB. Please choose a smaller PDF.", "error");
+    return;
+  }
+
+  setStatus("Loading PDF and generating page previews...");
+
+  try {
+    const buffer = await file.arrayBuffer();
+    if (currentOperation !== operationId) return;
+
+    originalBytes = new Uint8Array(buffer);
+    const loadingTask = pdfjsLib.getDocument({data: originalBytes.slice()});
+    const pdf = await loadingTask.promise;
+
+    if (currentOperation !== operationId) return;
+
+    pageCount = pdf.numPages;
+
+    if (pageCount > 100) {
+      originalBytes = null;
+      setStatus("This tool supports up to 100 pages per PDF.", "error");
+      return;
+    }
+
+    if (pageCount < 1) {
+      setStatus("No pages found in this PDF.", "error");
+      return;
+    }
+
+    document.getElementById("totalCount").textContent = pageCount;
+
+    for (let i = 1; i <= pageCount; i++) {
+      if (currentOperation !== operationId) return;
+
+      const page = await pdf.getPage(i);
+      const viewport = page.getViewport({scale: 0.42});
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+
+      await page.render({canvasContext: context, viewport}).promise;
+
+      const card = document.createElement("div");
+      card.className = "page selected";
+      card.dataset.page = i;
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = true;
+      checkbox.addEventListener("click", event => event.stopPropagation());
+      checkbox.addEventListener("change", () => togglePage(i));
+
+      const label = document.createElement("div");
+      label.className = "page-label";
+      label.appendChild(checkbox);
+      label.append("Page " + i);
+
+      card.appendChild(canvas);
+      card.appendChild(label);
+      card.addEventListener("click", () => togglePage(i));
+
+      pagesContainer.appendChild(card);
+      selectedPages.add(i);
+    }
+
+    if (currentOperation !== operationId) return;
+
+    updateSelection();
+    selectionPanel.classList.remove("hidden");
+    setStatus("PDF loaded successfully. Select the pages you want to extract.", "success");
+
+  } catch (error) {
+    console.error(error);
+    if (currentOperation !== operationId) return;
+    setStatus("Could not read this PDF. It may be damaged or password-protected.", "error");
+  }
+});
+
+document.getElementById("selectAll").addEventListener("click", () => {
+  selectedPages = new Set(
+    Array.from({length: pageCount}, (_, i) => i + 1)
+  );
+  updateSelection();
+});
+
+document.getElementById("clearAll").addEventListener("click", () => {
+  selectedPages.clear();
+  updateSelection();
+});
+
+extractBtn.addEventListener("click", async () => {
+  if (!originalBytes || selectedPages.size === 0) {
+    alert("Please select at least one page.");
+    return;
+  }
+
+  extractBtn.disabled = true;
+  extractBtn.textContent = "Processing...";
+  document.getElementById("resultStatus").textContent = "Creating your new PDF...";
+  resultPanel.classList.remove("hidden");
+
+  try {
+    const {PDFDocument} = PDFLib;
+    const sourcePdf = await PDFDocument.load(originalBytes);
+    const newPdf = await PDFDocument.create();
+
+    const indices = [...selectedPages]
+      .sort((a, b) => a - b)
+      .map(page => page - 1);
+
+    const copiedPages = await newPdf.copyPages(sourcePdf, indices);
+    copiedPages.forEach(page => newPdf.addPage(page));
+
+    const outputBytes = await newPdf.save();
+    outputBlob = new Blob([outputBytes], {type: "application/pdf"});
+
+    if (outputUrl) URL.revokeObjectURL(outputUrl);
+    outputUrl = URL.createObjectURL(outputBlob);
+
+    document.getElementById("preview").src = outputUrl;
+    document.getElementById("resultStatus").textContent =
+      "Ready: " + selectedPages.size + " page(s) extracted successfully.";
+
+    resultPanel.scrollIntoView({behavior: "smooth"});
+
+  } catch (error) {
+    console.error(error);
+    document.getElementById("resultStatus").textContent =
+      "Unable to extract pages. This PDF may be encrypted or unsupported.";
+    document.getElementById("resultStatus").className = "status error";
+  } finally {
+    extractBtn.disabled = false;
+    extractBtn.textContent = "Extract Selected Pages";
+  }
+});
+
+document.getElementById("downloadBtn").addEventListener("click", () => {
+  if (!outputBlob) return;
+
+  const link = document.createElement("a");
+  link.href = outputUrl;
+  link.download = "extracted-pages.pdf";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  operationId++;
+  fileInput.value = "";
+  originalBytes = null;
+  pageCount = 0;
+  selectedPages.clear();
+  outputBlob = null;
+
+  if (outputUrl) URL.revokeObjectURL(outputUrl);
+  outputUrl = null;
+
+  pagesContainer.innerHTML = "";
+  selectionPanel.classList.add("hidden");
+  resultPanel.classList.add("hidden");
+  setStatus("Choose a PDF file to get started.");
+  window.scrollTo({top: 0, behavior: "smooth"});
+});
+</script>
+</body>
+</html>
