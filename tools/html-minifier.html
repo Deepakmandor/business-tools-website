@@ -1,0 +1,273 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML Minifier - BusinessTools</title>
+<meta name="description" content="Minify HTML code by removing comments, unnecessary whitespace and extra spaces. Compare code size before and after minification.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#252525;font-family:Arial,sans-serif}
+.container{max-width:950px;margin:35px auto;padding:20px}
+.header{text-align:center;margin-bottom:28px}
+.header h1{font-size:30px;margin:0 0 10px}
+.header p{color:#666;margin:0}
+.panel{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:24px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 16px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:8px}
+textarea{width:100%;min-height:280px;padding:14px;border:1px solid #ccc;border-radius:8px;font-size:13px;line-height:1.6;resize:vertical;font-family:Consolas,monospace;tab-size:2}
+.options{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px}
+.options label{display:flex;align-items:center;gap:7px;font-weight:400;margin:0;cursor:pointer}
+.options input{accent-color:#ad7254}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button{border:0;border-radius:7px;padding:11px 17px;background:#424242;color:#fff;cursor:pointer;font-size:14px}
+button.primary{background:#ad7254}
+button.secondary{background:#eee;color:#333}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{font-size:14px;margin-top:12px;white-space:pre-wrap;line-height:1.6}
+.success{color:#18794e}
+.error{color:#b42318}
+.note{font-size:13px;color:#777;line-height:1.6}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.stat{background:#f5f3f1;padding:14px;border-radius:8px}
+.stat strong{display:block;font-size:21px;margin-bottom:5px;overflow-wrap:anywhere}
+.hidden{display:none}
+@media(max-width:600px){
+.container{margin:12px auto;padding:12px}
+.panel{padding:16px}
+.header h1{font-size:25px}
+textarea{min-height:220px}
+.stats{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<main class="container">
+
+<header class="header">
+<h1>HTML Minifier</h1>
+<p>Remove unnecessary spaces and comments to reduce HTML code size.</p>
+</header>
+
+<section class="panel">
+<h2>1. Enter HTML Code</h2>
+
+<label for="htmlInput">HTML Input</label>
+<textarea id="htmlInput" spellcheck="false" placeholder="Paste your HTML code here..."></textarea>
+
+<div class="options">
+<label>
+<input type="checkbox" id="removeComments" checked>
+Remove HTML comments
+</label>
+
+<label>
+<input type="checkbox" id="removeWhitespace" checked>
+Remove unnecessary whitespace
+</label>
+</div>
+
+<div class="actions">
+<button class="primary" id="minifyBtn">Minify HTML</button>
+<button class="secondary" id="clearBtn">Clear</button>
+</div>
+
+<div id="inputStatus" class="status"></div>
+</section>
+
+<section class="panel hidden" id="resultPanel">
+<h2>2. Minification Results</h2>
+
+<div class="stats">
+<div class="stat">
+<strong id="originalSize">0</strong>
+Original characters
+</div>
+<div class="stat">
+<strong id="newSize">0</strong>
+Minified characters
+</div>
+<div class="stat">
+<strong id="savedSize">0%</strong>
+Size reduction
+</div>
+</div>
+
+<label for="htmlOutput">Minified HTML Output</label>
+<textarea id="htmlOutput" spellcheck="false" readonly></textarea>
+
+<div class="actions">
+<button class="primary" id="copyBtn">Copy Minified HTML</button>
+<button class="secondary" id="downloadBtn">Download HTML</button>
+</div>
+
+<div id="resultStatus" class="status success"></div>
+</section>
+
+<p class="note">
+Processing happens locally in your browser. Always test minified HTML before publishing it on a live website.
+</p>
+
+</main>
+
+<script>
+const htmlInput=document.getElementById("htmlInput");
+const htmlOutput=document.getElementById("htmlOutput");
+const resultPanel=document.getElementById("resultPanel");
+
+function setStatus(id,message,type=""){
+  const element=document.getElementById(id);
+  element.textContent=message;
+  element.className="status "+type;
+}
+
+function preserveBlocks(source){
+  const blocks=[];
+  const pattern=/<(script|style|pre|textarea|code)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+
+  const protectedHTML=source.replace(pattern,match=>{
+    const token="___HTML_BLOCK_"+blocks.length+"___";
+    blocks.push(match);
+    return token;
+  });
+
+  return {protectedHTML,blocks};
+}
+
+function restoreBlocks(source,blocks){
+  return source.replace(/___HTML_BLOCK_(\d+)___/g,(match,index)=>{
+    return blocks[Number(index)] ?? match;
+  });
+}
+
+function minifyHTML(source,removeComments,removeWhitespace){
+  let result=source;
+
+  // Protect script, style and preformatted content.
+  const protectedData=preserveBlocks(result);
+  result=protectedData.protectedHTML;
+
+  if(removeComments){
+    // Preserve conditional comments.
+    result=result.replace(
+      /<!--(?!\[if\b)[\s\S]*?-->/gi,
+      ""
+    );
+  }
+
+  if(removeWhitespace){
+    // Remove whitespace between HTML tags.
+    result=result.replace(/>\s+</g,"><");
+
+    // Collapse whitespace outside protected blocks.
+    result=result.replace(/[ \t\r\n]+/g," ");
+
+    // Remove spaces around tags.
+    result=result.replace(/\s+>/g,">");
+    result=result.replace(/<\s+/g,"<");
+  }
+
+  result=restoreBlocks(result,protectedData.blocks);
+
+  return result.trim();
+}
+
+document.getElementById("minifyBtn").addEventListener("click",()=>{
+  const source=htmlInput.value;
+
+  if(!source.trim()){
+    resultPanel.classList.add("hidden");
+    setStatus("inputStatus","Please enter HTML code.","error");
+    return;
+  }
+
+  try{
+    const removeComments=document.getElementById("removeComments").checked;
+    const removeWhitespace=document.getElementById("removeWhitespace").checked;
+
+    const output=minifyHTML(
+      source,
+      removeComments,
+      removeWhitespace
+    );
+
+    const originalLength=source.length;
+    const newLength=output.length;
+
+    const reduction=originalLength>0
+      ? ((originalLength-newLength)/originalLength)*100
+      : 0;
+
+    htmlOutput.value=output;
+
+    document.getElementById("originalSize").textContent=
+      originalLength.toLocaleString();
+
+    document.getElementById("newSize").textContent=
+      newLength.toLocaleString();
+
+    document.getElementById("savedSize").textContent=
+      reduction.toFixed(1)+"%";
+
+    resultPanel.classList.remove("hidden");
+
+    setStatus(
+      "HTML minified successfully. Character count reduced by "+
+      (originalLength-newLength).toLocaleString()+".",
+      "success"
+    );
+
+    setStatus("resultStatus","Minification completed.","success");
+
+    resultPanel.scrollIntoView({behavior:"smooth"});
+
+  }catch(error){
+    console.error(error);
+    resultPanel.classList.add("hidden");
+    setStatus("inputStatus","Unable to minify this HTML code.","error");
+  }
+});
+
+document.getElementById("clearBtn").addEventListener("click",()=>{
+  htmlInput.value="";
+  htmlOutput.value="";
+  resultPanel.classList.add("hidden");
+  setStatus("inputStatus","");
+});
+
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  try{
+    await navigator.clipboard.writeText(htmlOutput.value);
+    setStatus("resultStatus","Minified HTML copied successfully.","success");
+  }catch(error){
+    htmlOutput.select();
+    const copied=document.execCommand("copy");
+
+    setStatus(
+      "resultStatus",
+      copied?"Copied to clipboard.":"Copy failed. Please copy manually.",
+      copied?"success":"error"
+    );
+  }
+});
+
+document.getElementById("downloadBtn").addEventListener("click",()=>{
+  if(!htmlOutput.value)return;
+
+  const blob=new Blob([htmlOutput.value],{
+    type:"text/html;charset=utf-8"
+  });
+
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+
+  link.href=url;
+  link.download="minified.html";
+  link.click();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+</script>
+</body>
+</html>
