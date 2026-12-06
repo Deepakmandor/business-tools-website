@@ -1,0 +1,329 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Format, beautify, minify and validate JSON online for free. Choose indentation, sort keys, copy or download JSON.">
+  <title>JSON Formatter & Validator - BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .json-wrap{max-width:1000px;margin:40px auto;padding:24px;background:#fff;border:1px solid #e5e5e5;border-radius:14px}
+    .json-wrap h1{text-align:center;margin-bottom:8px}
+    .json-sub{text-align:center;color:#666;margin-bottom:26px}
+    .json-label{display:block;font-weight:600;margin:16px 0 8px}
+    .json-area{width:100%;min-height:260px;padding:14px;border:1px solid #ccc;border-radius:9px;font:14px/1.6 Consolas,Monaco,monospace;resize:vertical;tab-size:2}
+    .json-output{min-height:300px;background:#fafafa}
+    .json-controls{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}
+    .json-controls button{border:0;border-radius:7px;padding:11px 16px;cursor:pointer;font-weight:600;background:#eee;color:#333}
+    .json-controls button.primary{background:#424242;color:white}
+    .json-controls button:hover{opacity:.85}
+    .json-options{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:15px 0}
+    .json-options label{font-size:14px;display:flex;align-items:center;gap:7px}
+    .json-options select{padding:9px;border:1px solid #ccc;border-radius:7px;background:#fff}
+    .json-options input{accent-color:#424242}
+    .json-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+    .json-stat{border:1px solid #e5e5e5;border-radius:9px;padding:15px}
+    .json-stat span{display:block;font-size:13px;color:#777;margin-bottom:7px}
+    .json-stat strong{font-size:22px;color:#424242;overflow-wrap:anywhere}
+    .json-status{font-size:13px;margin-top:12px;min-height:20px;color:#557b48;line-height:1.5}
+    .json-status.error{color:#b42318}
+    .json-note{font-size:13px;color:#777;line-height:1.5;margin-top:18px}
+    @media(max-width:600px){.json-wrap{margin:20px 10px;padding:16px}.json-stats{grid-template-columns:1fr}.json-controls button{flex:1 1 40%}}
+  </style>
+</head>
+<body>
+
+<main class="json-wrap">
+  <h1>JSON Formatter & Validator</h1>
+  <p class="json-sub">Format, beautify, minify and validate JSON instantly.</p>
+
+  <label class="json-label" for="inputText">Enter or paste JSON</label>
+  <textarea id="inputText" class="json-area" spellcheck="false" placeholder='{"name":"BusinessTools","active":true,"users":100}'></textarea>
+
+  <div class="json-options">
+    <label for="indentSize">Indentation:
+      <select id="indentSize">
+        <option value="2">2 Spaces</option>
+        <option value="4" selected>4 Spaces</option>
+        <option value="tab">Tab</option>
+      </select>
+    </label>
+
+    <label>
+      <input type="checkbox" id="sortKeys">
+      Sort object keys A–Z
+    </label>
+  </div>
+
+  <div class="json-controls">
+    <button type="button" class="primary" id="formatBtn">Format JSON</button>
+    <button type="button" id="minifyBtn">Minify JSON</button>
+    <button type="button" id="validateBtn">Validate JSON</button>
+    <button type="button" id="sampleBtn">Load Sample</button>
+    <button type="button" id="clearBtn">Clear All</button>
+  </div>
+
+  <div class="json-status" id="status" aria-live="polite">Paste JSON and choose an action.</div>
+
+  <div class="json-stats">
+    <div class="json-stat">
+      <span>Characters</span>
+      <strong id="charCount">0</strong>
+    </div>
+    <div class="json-stat">
+      <span>Object Keys</span>
+      <strong id="keyCount">—</strong>
+    </div>
+    <div class="json-stat">
+      <span>Data Type</span>
+      <strong id="dataType">—</strong>
+    </div>
+  </div>
+
+  <label class="json-label" for="outputText">Formatted / Minified Result</label>
+  <textarea id="outputText" class="json-area json-output" spellcheck="false" readonly placeholder="Your JSON result will appear here..."></textarea>
+
+  <div class="json-controls">
+    <button type="button" class="primary" id="copyBtn">Copy Result</button>
+    <button type="button" id="downloadBtn">Download JSON</button>
+    <button type="button" id="useBtn">Use Result as Input</button>
+  </div>
+
+  <p class="json-note">
+    Privacy: JSON processing happens entirely in your browser. Your input is not uploaded to a server.
+    This tool validates standard JSON syntax. JavaScript objects, comments and trailing commas are not valid JSON.
+  </p>
+</main>
+
+<script>
+(() => {
+  const input = document.getElementById("inputText");
+  const output = document.getElementById("outputText");
+  const status = document.getElementById("status");
+  const indentSize = document.getElementById("indentSize");
+  const sortKeys = document.getElementById("sortKeys");
+
+  const charCount = document.getElementById("charCount");
+  const keyCount = document.getElementById("keyCount");
+  const dataType = document.getElementById("dataType");
+
+  function sortRecursively(value) {
+    if (Array.isArray(value)) {
+      return value.map(sortRecursively);
+    }
+
+    if (value !== null && typeof value === "object") {
+      const sorted = {};
+      Object.keys(value).sort((a, b) => a.localeCompare(b))
+        .forEach(key => {
+          sorted[key] = sortRecursively(value[key]);
+        });
+      return sorted;
+    }
+
+    return value;
+  }
+
+  function countKeys(value) {
+    if (Array.isArray(value)) {
+      return value.reduce((sum, item) => sum + countKeys(item), 0);
+    }
+
+    if (value !== null && typeof value === "object") {
+      return Object.keys(value).length +
+        Object.values(value).reduce((sum, item) => sum + countKeys(item), 0);
+    }
+
+    return 0;
+  }
+
+  function getIndent() {
+    if (indentSize.value === "tab") return "\t";
+    return Number(indentSize.value);
+  }
+
+  function showError(message) {
+    status.textContent = message;
+    status.classList.add("error");
+    keyCount.textContent = "—";
+    dataType.textContent = "Invalid";
+  }
+
+  function parseInput() {
+    const text = input.value.trim();
+
+    if (!text) {
+      showError("Please enter JSON first.");
+      return null;
+    }
+
+    try {
+      return JSON.parse(text);
+    } catch (error) {
+      showError("Invalid JSON: " + error.message);
+      return null;
+    }
+  }
+
+  function prepareData() {
+    let data = parseInput();
+    if (data === null && input.value.trim() !== "null") return null;
+
+    if (sortKeys.checked) {
+      data = sortRecursively(data);
+    }
+
+    return data;
+  }
+
+  function updateStats(data, result) {
+    charCount.textContent = result.length.toLocaleString();
+    keyCount.textContent = countKeys(data).toLocaleString();
+
+    if (data === null) {
+      dataType.textContent = "Null";
+    } else if (Array.isArray(data)) {
+      dataType.textContent = "Array";
+    } else {
+      dataType.textContent =
+        typeof data === "object" ? "Object" : typeof data;
+      dataType.textContent =
+        dataType.textContent.charAt(0).toUpperCase() +
+        dataType.textContent.slice(1);
+    }
+  }
+
+  function run(action) {
+    if (!input.value.trim()) {
+      output.value = "";
+      showError("Please enter JSON first.");
+      return;
+    }
+
+    const data = prepareData();
+
+    if (data === null && input.value.trim() !== "null") {
+      output.value = "";
+      return;
+    }
+
+    let result;
+
+    try {
+      if (action === "minify") {
+        result = JSON.stringify(data);
+      } else {
+        result = JSON.stringify(data, null, getIndent());
+      }
+
+      output.value = result;
+      updateStats(data, result);
+
+      status.classList.remove("error");
+      status.textContent = action === "validate"
+        ? "Valid JSON. No syntax errors found."
+        : action === "minify"
+          ? "JSON successfully minified."
+          : "JSON successfully formatted.";
+
+    } catch (error) {
+      output.value = "";
+      showError("Could not process JSON: " + error.message);
+    }
+  }
+
+  document.getElementById("formatBtn").addEventListener("click", () => run("format"));
+  document.getElementById("minifyBtn").addEventListener("click", () => run("minify"));
+  document.getElementById("validateBtn").addEventListener("click", () => run("validate"));
+
+  document.getElementById("sampleBtn").addEventListener("click", () => {
+    input.value = '{"company":"BusinessTools","category":"Productivity","tools":[{"name":"ROI Calculator","active":true},{"name":"Word Counter","active":true}],"users":100,"settings":{"free":true,"version":1}}';
+    run("format");
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    input.value = "";
+    output.value = "";
+    charCount.textContent = "0";
+    keyCount.textContent = "—";
+    dataType.textContent = "—";
+    status.textContent = "Text cleared.";
+    status.classList.remove("error");
+    input.focus();
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", async () => {
+    if (!output.value) {
+      status.textContent = "Generate a result first.";
+      status.classList.add("error");
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(output.value);
+      status.textContent = "JSON copied successfully.";
+      status.classList.remove("error");
+    } catch {
+      output.select();
+      status.textContent = "Select the result and copy it manually.";
+    }
+  });
+
+  document.getElementById("downloadBtn").addEventListener("click", () => {
+    if (!output.value) {
+      status.textContent = "Generate a result first.";
+      status.classList.add("error");
+      return;
+    }
+
+    const blob = new Blob([output.value], {type:"application/json;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "formatted.json";
+    link.click();
+    URL.revokeObjectURL(url);
+
+    status.textContent = "JSON download started.";
+    status.classList.remove("error");
+  });
+
+  document.getElementById("useBtn").addEventListener("click", () => {
+    if (!output.value) {
+      status.textContent = "Generate a result first.";
+      status.classList.add("error");
+      return;
+    }
+
+    input.value = output.value;
+    output.value = "";
+    charCount.textContent = input.value.length.toLocaleString();
+    keyCount.textContent = "—";
+    dataType.textContent = "—";
+    status.textContent = "Result moved to input. Choose an action.";
+    status.classList.remove("error");
+  });
+
+  input.addEventListener("input", () => {
+    charCount.textContent = input.value.length.toLocaleString();
+  });
+
+  indentSize.addEventListener("change", () => {
+    if (output.value && input.value.trim()) run("format");
+  });
+
+  sortKeys.addEventListener("change", () => {
+    if (output.value && input.value.trim()) run("format");
+  });
+
+  input.addEventListener("keydown", event => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      run("format");
+    }
+  });
+})();
+</script>
+</body>
+</html>
