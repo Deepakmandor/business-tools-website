@@ -1,0 +1,314 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Add Page Numbers to PDF - BusinessTools</title>
+<meta name="description" content="Add page numbers to PDF documents. Choose numbering style, position and font size, preview and download.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#252525;font-family:Arial,sans-serif}
+.container{max-width:900px;margin:35px auto;padding:20px}
+.header{text-align:center;margin-bottom:28px}
+.header h1{font-size:30px;margin:0 0 10px}
+.header p{color:#666;margin:0}
+.panel{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:24px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 17px}
+.upload{border:2px dashed #b9a18f;border-radius:10px;padding:28px;text-align:center;background:#fcfaf8}
+.upload input{max-width:100%;margin-top:14px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.field label{display:block;font-size:14px;font-weight:600;margin-bottom:7px}
+.field input,.field select{width:100%;padding:11px;border:1px solid #ccc;border-radius:7px;font-size:14px;background:#fff}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button{border:0;border-radius:7px;padding:12px 18px;background:#424242;color:#fff;cursor:pointer;font-size:14px}
+button.primary{background:#ad7254}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{font-size:14px;color:#555;margin-top:13px;white-space:pre-wrap}
+.error{color:#b42318}
+.success{color:#18794e}
+.note{font-size:13px;color:#777;line-height:1.5}
+.preview{width:100%;height:600px;border:1px solid #ddd;border-radius:8px}
+.hidden{display:none}
+@media(max-width:600px){
+.container{margin:12px auto;padding:12px}
+.panel{padding:16px}
+.header h1{font-size:25px}
+.fields{grid-template-columns:1fr}
+.preview{height:450px}
+}
+</style>
+</head>
+<body>
+<main class="container">
+<header class="header">
+<h1>Add Page Numbers to PDF</h1>
+<p>Add professional page numbers to your PDF documents.</p>
+</header>
+
+<section class="panel">
+<h2>1. Upload PDF</h2>
+<div class="upload">
+<strong>Select your PDF file</strong><br>
+<input type="file" id="pdfFile" accept="application/pdf">
+<p class="note">Maximum file size: 25 MB | Maximum pages: 100</p>
+</div>
+<div id="status" class="status">Choose a PDF file to get started.</div>
+</section>
+
+<section class="panel hidden" id="settingsPanel">
+<h2>2. Page Number Settings</h2>
+<div class="fields">
+<div class="field">
+<label for="startNumber">Start numbering from</label>
+<input type="number" id="startNumber" min="1" max="999999" value="1">
+</div>
+
+<div class="field">
+<label for="position">Number position</label>
+<select id="position">
+<option value="bottom-center">Bottom Center</option>
+<option value="bottom-left">Bottom Left</option>
+<option value="bottom-right">Bottom Right</option>
+<option value="top-center">Top Center</option>
+<option value="top-left">Top Left</option>
+<option value="top-right">Top Right</option>
+</select>
+</div>
+
+<div class="field">
+<label for="fontSize">Font size</label>
+<select id="fontSize">
+<option value="9">Small</option>
+<option value="11" selected>Medium</option>
+<option value="14">Large</option>
+<option value="18">Extra Large</option>
+</select>
+</div>
+
+<div class="field">
+<label for="format">Number format</label>
+<select id="format">
+<option value="number">1, 2, 3...</option>
+<option value="page">Page 1, Page 2...</option>
+<option value="of">1 of 10, 2 of 10...</option>
+<option value="pageof">Page 1 of 10...</option>
+</select>
+</div>
+
+<div class="field">
+<label for="margin">Edge margin (points)</label>
+<input type="number" id="margin" min="10" max="100" value="30">
+</div>
+
+<div class="field">
+<label for="color">Number color</label>
+<select id="color">
+<option value="black">Black</option>
+<option value="gray">Gray</option>
+<option value="brown">Brown</option>
+</select>
+</div>
+</div>
+
+<div class="actions">
+<button class="primary" id="generateBtn">Add Numbers & Preview</button>
+</div>
+<p class="note">Page numbers are added to every page. Existing PDF content is preserved.</p>
+</section>
+
+<section class="panel hidden" id="resultPanel">
+<h2>3. Preview Final PDF</h2>
+<div id="resultStatus" class="status success"></div>
+<iframe id="preview" class="preview" title="Numbered PDF preview"></iframe>
+<div class="actions">
+<button class="primary" id="downloadBtn">Download Numbered PDF</button>
+<button id="resetBtn">Start Again</button>
+</div>
+</section>
+</main>
+
+<script>
+const fileInput = document.getElementById("pdfFile");
+const statusBox = document.getElementById("status");
+const settingsPanel = document.getElementById("settingsPanel");
+const resultPanel = document.getElementById("resultPanel");
+const generateBtn = document.getElementById("generateBtn");
+
+let pdfBytes = null;
+let outputBlob = null;
+let outputUrl = null;
+let operationId = 0;
+
+function setStatus(message, type=""){
+  statusBox.textContent = message;
+  statusBox.className = "status " + type;
+}
+
+fileInput.addEventListener("change", async () => {
+  const currentOperation = ++operationId;
+  const file = fileInput.files[0];
+
+  settingsPanel.classList.add("hidden");
+  resultPanel.classList.add("hidden");
+  pdfBytes = null;
+  outputBlob = null;
+
+  if(outputUrl) URL.revokeObjectURL(outputUrl);
+  outputUrl = null;
+
+  if(!file) return;
+
+  if(file.type !== "application/pdf" &&
+     !file.name.toLowerCase().endsWith(".pdf")){
+    setStatus("Please select a valid PDF file.","error");
+    return;
+  }
+
+  if(file.size > 25 * 1024 * 1024){
+    setStatus("File is larger than 25 MB. Please choose a smaller PDF.","error");
+    return;
+  }
+
+  setStatus("Checking PDF...");
+
+  try{
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if(currentOperation !== operationId) return;
+
+    const doc = await PDFLib.PDFDocument.load(bytes);
+    const count = doc.getPageCount();
+
+    if(count < 1 || count > 100){
+      setStatus("This tool supports PDFs with 1 to 100 pages.","error");
+      return;
+    }
+
+    pdfBytes = bytes;
+    setStatus("PDF loaded successfully. Total pages: " + count,"success");
+    settingsPanel.classList.remove("hidden");
+
+  }catch(error){
+    console.error(error);
+    if(currentOperation !== operationId) return;
+    setStatus("Could not read this PDF. It may be damaged or password-protected.","error");
+  }
+});
+
+function getPageLabel(format, number, total){
+  if(format === "page") return "Page " + number;
+  if(format === "of") return number + " of " + total;
+  if(format === "pageof") return "Page " + number + " of " + total;
+  return String(number);
+}
+
+generateBtn.addEventListener("click", async () => {
+  if(!pdfBytes) return;
+
+  const start = Number(document.getElementById("startNumber").value);
+  const fontSize = Number(document.getElementById("fontSize").value);
+  const margin = Number(document.getElementById("margin").value);
+  const position = document.getElementById("position").value;
+  const format = document.getElementById("format").value;
+  const colorName = document.getElementById("color").value;
+
+  if(!Number.isInteger(start) || start < 1 || start > 999999){
+    alert("Enter a valid starting number between 1 and 999999.");
+    return;
+  }
+
+  if(!Number.isFinite(margin) || margin < 10 || margin > 100){
+    alert("Margin must be between 10 and 100 points.");
+    return;
+  }
+
+  generateBtn.disabled = true;
+  generateBtn.textContent = "Processing...";
+  resultPanel.classList.remove("hidden");
+  document.getElementById("resultStatus").textContent = "Adding page numbers...";
+
+  try{
+    const {PDFDocument, StandardFonts, rgb} = PDFLib;
+    const doc = await PDFDocument.load(pdfBytes);
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const pages = doc.getPages();
+    const total = pages.length;
+
+    let color = rgb(0,0,0);
+    if(colorName === "gray") color = rgb(0.4,0.4,0.4);
+    if(colorName === "brown") color = rgb(0.45,0.29,0.21);
+
+    pages.forEach((page,index) => {
+      const {width,height} = page.getSize();
+      const label = getPageLabel(format,start + index,total + start - 1);
+      const textWidth = font.widthOfTextAtSize(label,fontSize);
+
+      let x = (width - textWidth) / 2;
+      let y = margin;
+
+      if(position.endsWith("left")) x = margin;
+      if(position.endsWith("right")) x = width - margin - textWidth;
+      if(position.startsWith("top")) y = height - margin - fontSize;
+
+      page.drawText(label,{
+        x:Math.max(0,x),
+        y:Math.max(0,y),
+        size:fontSize,
+        font,
+        color
+      });
+    });
+
+    const resultBytes = await doc.save();
+    outputBlob = new Blob([resultBytes],{type:"application/pdf"});
+
+    if(outputUrl) URL.revokeObjectURL(outputUrl);
+    outputUrl = URL.createObjectURL(outputBlob);
+
+    document.getElementById("preview").src = outputUrl;
+    document.getElementById("resultStatus").textContent =
+      "Page numbers added successfully to " + total + " pages.";
+    document.getElementById("resultStatus").className = "status success";
+
+    resultPanel.scrollIntoView({behavior:"smooth"});
+
+  }catch(error){
+    console.error(error);
+    document.getElementById("resultStatus").textContent =
+      "Could not add page numbers. This PDF may be encrypted or unsupported.";
+    document.getElementById("resultStatus").className = "status error";
+  }finally{
+    generateBtn.disabled = false;
+    generateBtn.textContent = "Add Numbers & Preview";
+  }
+});
+
+document.getElementById("downloadBtn").addEventListener("click",()=>{
+  if(!outputBlob || !outputUrl) return;
+
+  const link = document.createElement("a");
+  link.href = outputUrl;
+  link.download = "numbered-document.pdf";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+});
+
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  operationId++;
+  fileInput.value = "";
+  pdfBytes = null;
+  outputBlob = null;
+
+  if(outputUrl) URL.revokeObjectURL(outputUrl);
+  outputUrl = null;
+
+  settingsPanel.classList.add("hidden");
+  resultPanel.classList.add("hidden");
+  setStatus("Choose a PDF file to get started.");
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+</script>
+</body>
+</html>
