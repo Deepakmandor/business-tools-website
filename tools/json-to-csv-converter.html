@@ -1,0 +1,638 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Free JSON to CSV Converter. Convert JSON data into CSV format for Excel and Google Sheets.">
+  <title>JSON to CSV Converter - BusinessTools</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #f5f5f5;
+      color: #333;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 30px auto;
+      padding: 28px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.06);
+    }
+
+    h1 { margin-top: 0; color: #424242; }
+    h2 { color: #424242; font-size: 19px; }
+    p { color: #666; line-height: 1.6; }
+
+    label {
+      display: block;
+      margin: 18px 0 8px;
+      font-weight: bold;
+    }
+
+    textarea, select, input[type="file"] {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      font-size: 14px;
+    }
+
+    textarea {
+      min-height: 230px;
+      resize: vertical;
+      font-family: Consolas, monospace;
+      line-height: 1.5;
+    }
+
+    textarea:focus, select:focus {
+      outline: none;
+      border-color: #ad7254;
+    }
+
+    .section {
+      margin-top: 24px;
+      padding: 20px;
+      background: #fafafa;
+      border: 1px solid #eee;
+      border-radius: 9px;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 15px;
+    }
+
+    .checkbox-row input {
+      accent-color: #ad7254;
+    }
+
+    .checkbox-row label {
+      margin: 0;
+      font-weight: normal;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 7px;
+      background: #ad7254;
+      color: #fff;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover { opacity: .9; }
+    button.secondary { background: #424242; }
+
+    button.light {
+      background: #e8e8e8;
+      color: #333;
+    }
+
+    .status {
+      display: none;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    .success {
+      display: block;
+      background: #e8f5e9;
+      color: #246b2b;
+    }
+
+    .error {
+      display: block;
+      background: #ffebee;
+      color: #b71c1c;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .stat {
+      padding: 15px;
+      background: #f5f5f5;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .stat strong {
+      display: block;
+      color: #ad7254;
+      font-size: 20px;
+      margin-bottom: 5px;
+    }
+
+    .stat span {
+      color: #666;
+      font-size: 13px;
+    }
+
+    .note {
+      margin-top: 22px;
+      padding: 14px;
+      background: #fff8f3;
+      border-left: 4px solid #ad7254;
+      border-radius: 5px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .hidden { display: none; }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .container { margin: 10px auto; padding: 18px; }
+      .options, .stats { grid-template-columns: 1fr; }
+      button { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <h1>JSON to CSV Converter</h1>
+
+    <p>
+      Convert JSON arrays and objects into CSV format.
+      Upload a JSON file or paste your JSON data directly.
+    </p>
+
+    <section class="section">
+      <h2>Input JSON Data</h2>
+
+      <label for="jsonFile">Upload JSON File (Optional)</label>
+      <input type="file" id="jsonFile" accept=".json,application/json">
+
+      <label for="jsonInput">Or Paste JSON Data</label>
+      <textarea
+        id="jsonInput"
+        placeholder='[{"name":"John","age":25,"city":"Delhi"},{"name":"Sarah","age":30,"city":"Mumbai"}]'
+        spellcheck="false"
+      ></textarea>
+
+      <div class="options">
+        <div>
+          <label for="delimiter">CSV Delimiter</label>
+          <select id="delimiter">
+            <option value=",">Comma (,)</option>
+            <option value=";">Semicolon (;)</option>
+            <option value="tab">Tab</option>
+            <option value="|">Pipe (|)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="nestedFormat">Nested Values</label>
+          <select id="nestedFormat">
+            <option value="json">Keep as JSON text</option>
+            <option value="flatten">Flatten nested objects</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="includeHeaders" checked>
+        <label for="includeHeaders">Include column headers</label>
+      </div>
+
+      <div class="buttons">
+        <button id="convertBtn" type="button">Convert to CSV</button>
+        <button id="clearBtn" type="button" class="light">Clear</button>
+      </div>
+
+      <div id="inputStatus" class="status" role="status"></div>
+    </section>
+
+    <section id="resultPanel" class="section hidden">
+      <h2>CSV Output</h2>
+
+      <textarea id="csvOutput" readonly spellcheck="false"></textarea>
+
+      <div class="stats">
+        <div class="stat">
+          <strong id="rowCount">0</strong>
+          <span>Data Rows</span>
+        </div>
+
+        <div class="stat">
+          <strong id="columnCount">0</strong>
+          <span>Columns</span>
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button id="copyBtn" type="button">Copy CSV</button>
+        <button id="downloadBtn" type="button" class="secondary">
+          Download CSV
+        </button>
+      </div>
+
+      <div id="outputStatus" class="status" role="status"></div>
+    </section>
+
+    <div class="note">
+      <strong>Note:</strong> Input must be valid JSON. The main supported
+      format is an array of objects. Nested objects can be kept as JSON
+      text or flattened into columns. Arrays inside individual fields
+      are kept as JSON text.
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const jsonFile = document.getElementById("jsonFile");
+      const jsonInput = document.getElementById("jsonInput");
+      const delimiterInput = document.getElementById("delimiter");
+      const nestedFormat = document.getElementById("nestedFormat");
+      const includeHeaders = document.getElementById("includeHeaders");
+
+      const convertBtn = document.getElementById("convertBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const copyBtn = document.getElementById("copyBtn");
+      const downloadBtn = document.getElementById("downloadBtn");
+
+      const resultPanel = document.getElementById("resultPanel");
+      const csvOutput = document.getElementById("csvOutput");
+
+      const inputStatus = document.getElementById("inputStatus");
+      const outputStatus = document.getElementById("outputStatus");
+
+      let currentCSV = "";
+
+      function showStatus(element, message, type) {
+        element.textContent = message;
+        element.className = "status " + type;
+      }
+
+      function clearStatus(element) {
+        element.textContent = "";
+        element.className = "status";
+      }
+
+      function getDelimiter() {
+        return delimiterInput.value === "tab"
+          ? "\t"
+          : delimiterInput.value;
+      }
+
+      function flattenObject(object, prefix, output) {
+        Object.keys(object).forEach(function (key) {
+          const value = object[key];
+          const path = prefix ? prefix + "." + key : key;
+
+          if (
+            value !== null &&
+            typeof value === "object" &&
+            !Array.isArray(value)
+          ) {
+            flattenObject(value, path, output);
+          } else {
+            output[path] = value;
+          }
+        });
+
+        return output;
+      }
+
+      function getCellValue(value) {
+        if (value === null || value === undefined) {
+          return "";
+        }
+
+        if (typeof value === "object") {
+          return JSON.stringify(value);
+        }
+
+        return String(value);
+      }
+
+      function escapeCSV(value, delimiter) {
+        const text = getCellValue(value);
+
+        if (
+          text.includes('"') ||
+          text.includes("\n") ||
+          text.includes("\r") ||
+          text.includes(delimiter)
+        ) {
+          return '"' + text.replace(/"/g, '""') + '"';
+        }
+
+        return text;
+      }
+
+      function convertJSON(source) {
+        let data;
+
+        try {
+          data = JSON.parse(source);
+        } catch (error) {
+          throw new Error(
+            "Invalid JSON. Please check brackets, commas and quotation marks."
+          );
+        }
+
+        if (!Array.isArray(data)) {
+          throw new Error(
+            "JSON input must be an array of objects."
+          );
+        }
+
+        if (data.length === 0) {
+          throw new Error("JSON array is empty.");
+        }
+
+        if (!data.every(function (item) {
+          return item !== null &&
+            typeof item === "object" &&
+            !Array.isArray(item);
+        })) {
+          throw new Error(
+            "Every array item must be a JSON object."
+          );
+        }
+
+        let rows;
+
+        if (nestedFormat.value === "flatten") {
+          rows = data.map(function (item) {
+            return flattenObject(item, "", {});
+          });
+        } else {
+          rows = data;
+        }
+
+        const headers = [];
+        const headerSet = new Set();
+
+        rows.forEach(function (row) {
+          Object.keys(row).forEach(function (key) {
+            if (!headerSet.has(key)) {
+              headerSet.add(key);
+              headers.push(key);
+            }
+          });
+        });
+
+        if (headers.length === 0) {
+          throw new Error("No columns were found in the JSON objects.");
+        }
+
+        const delimiter = getDelimiter();
+        const csvRows = [];
+
+        if (includeHeaders.checked) {
+          csvRows.push(
+            headers.map(function (header) {
+              return escapeCSV(header, delimiter);
+            }).join(delimiter)
+          );
+        }
+
+        rows.forEach(function (row) {
+          const values = headers.map(function (header) {
+            return escapeCSV(row[header], delimiter);
+          });
+
+          csvRows.push(values.join(delimiter));
+        });
+
+        return {
+          csv: csvRows.join("\r\n"),
+          rows: rows.length,
+          columns: headers.length
+        };
+      }
+
+      jsonFile.addEventListener("change", function () {
+        clearStatus(inputStatus);
+        clearStatus(outputStatus);
+
+        const file = jsonFile.files[0];
+
+        if (!file) return;
+
+        if (!file.name.toLowerCase().endsWith(".json")) {
+          jsonFile.value = "";
+
+          showStatus(
+            inputStatus,
+            "Please select a JSON file.",
+            "error"
+          );
+          return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function (event) {
+          jsonInput.value = String(event.target.result || "");
+
+          currentCSV = "";
+          resultPanel.classList.add("hidden");
+
+          showStatus(
+            inputStatus,
+            "JSON file loaded. Click Convert to CSV.",
+            "success"
+          );
+        };
+
+        reader.onerror = function () {
+          showStatus(
+            inputStatus,
+            "Unable to read the selected file.",
+            "error"
+          );
+        };
+
+        reader.readAsText(file);
+      });
+
+      convertBtn.addEventListener("click", function () {
+        clearStatus(inputStatus);
+        clearStatus(outputStatus);
+
+        try {
+          if (!jsonInput.value.trim()) {
+            throw new Error("Please enter or upload JSON data.");
+          }
+
+          const result = convertJSON(jsonInput.value);
+
+          currentCSV = result.csv;
+          csvOutput.value = currentCSV;
+
+          document.getElementById("rowCount").textContent =
+            result.rows;
+
+          document.getElementById("columnCount").textContent =
+            result.columns;
+
+          resultPanel.classList.remove("hidden");
+
+          showStatus(
+            inputStatus,
+            "JSON converted to CSV successfully.",
+            "success"
+          );
+
+        } catch (error) {
+          console.error("JSON to CSV Error:", error);
+
+          currentCSV = "";
+          resultPanel.classList.add("hidden");
+
+          showStatus(
+            inputStatus,
+            error.message || "Unable to convert JSON data.",
+            "error"
+          );
+        }
+      });
+
+      copyBtn.addEventListener("click", async function () {
+        if (!currentCSV) {
+          showStatus(outputStatus, "No CSV output to copy.", "error");
+          return;
+        }
+
+        try {
+          await navigator.clipboard.writeText(currentCSV);
+
+          showStatus(
+            outputStatus,
+            "CSV copied successfully.",
+            "success"
+          );
+
+        } catch (error) {
+          csvOutput.focus();
+          csvOutput.select();
+
+          try {
+            const copied = document.execCommand("copy");
+
+            if (!copied) {
+              throw new Error("Copy command unsuccessful.");
+            }
+
+            showStatus(
+              outputStatus,
+              "CSV copied successfully.",
+              "success"
+            );
+
+          } catch (fallbackError) {
+            showStatus(
+              outputStatus,
+              "Copy failed. Please select and copy manually.",
+              "error"
+            );
+          }
+        }
+      });
+
+      downloadBtn.addEventListener("click", function () {
+        if (!currentCSV) {
+          showStatus(outputStatus, "No CSV output to download.", "error");
+          return;
+        }
+
+        try {
+          // UTF-8 BOM improves compatibility with Excel.
+          const blob = new Blob(
+            ["\uFEFF", currentCSV],
+            { type: "text/csv;charset=utf-8" }
+          );
+
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+
+          link.href = url;
+          link.download = "converted-data.csv";
+
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 1000);
+
+          showStatus(
+            outputStatus,
+            "CSV download started.",
+            "success"
+          );
+
+        } catch (error) {
+          console.error("Download Error:", error);
+
+          showStatus(
+            outputStatus,
+            "Unable to download CSV file.",
+            "error"
+          );
+        }
+      });
+
+      clearBtn.addEventListener("click", function () {
+        jsonInput.value = "";
+        jsonFile.value = "";
+        delimiterInput.value = ",";
+        nestedFormat.value = "json";
+        includeHeaders.checked = true;
+
+        currentCSV = "";
+        csvOutput.value = "";
+
+        resultPanel.classList.add("hidden");
+
+        document.getElementById("rowCount").textContent = "0";
+        document.getElementById("columnCount").textContent = "0";
+
+        clearStatus(inputStatus);
+        clearStatus(outputStatus);
+
+        jsonInput.focus();
+      });
+
+    })();
+  </script>
+</body>
+</html>
