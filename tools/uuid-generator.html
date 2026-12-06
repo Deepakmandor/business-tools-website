@@ -1,1 +1,523 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Free UUID Generator. Generate unique UUID version 4 identifiers instantly.">
+  <title>UUID Generator - BusinessTools</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #f5f5f5;
+      color: #333;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: 30px auto;
+      padding: 28px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.06);
+    }
+
+    h1 { margin-top: 0; color: #424242; }
+
+    p { color: #666; line-height: 1.6; }
+
+    label {
+      display: block;
+      margin: 18px 0 8px;
+      font-weight: bold;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      font-size: 15px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #ad7254;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 18px;
+    }
+
+    .checkbox-row input {
+      width: auto;
+      accent-color: #ad7254;
+    }
+
+    .checkbox-row label {
+      margin: 0;
+      font-weight: normal;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 7px;
+      background: #ad7254;
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover { opacity: .9; }
+
+    button.secondary { background: #424242; }
+
+    button.light {
+      background: #e8e8e8;
+      color: #333;
+    }
+
+    .result {
+      margin-top: 24px;
+    }
+
+    .uuid-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .uuid-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px;
+      background: #f5f5f5;
+      border: 1px solid #e5e5e5;
+      border-radius: 7px;
+    }
+
+    .uuid-value {
+      overflow-wrap: anywhere;
+      font-family: Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .copy-one {
+      flex-shrink: 0;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .status {
+      display: none;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    .success {
+      display: block;
+      background: #e8f5e9;
+      color: #246b2b;
+    }
+
+    .error {
+      display: block;
+      background: #ffebee;
+      color: #b71c1c;
+    }
+
+    .note {
+      margin-top: 22px;
+      padding: 14px;
+      background: #fff8f3;
+      border-left: 4px solid #ad7254;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .container { margin: 10px auto; padding: 18px; }
+      .options { grid-template-columns: 1fr; }
+      .uuid-item { align-items: flex-start; }
+      button { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <h1>UUID Generator</h1>
+
+    <p>
+      Generate unique UUID version 4 identifiers instantly.
+      Create single or multiple UUIDs and copy or download them.
+    </p>
+
+    <div class="options">
+      <div>
+        <label for="quantity">Number of UUIDs</label>
+        <input
+          type="number"
+          id="quantity"
+          min="1"
+          max="100"
+          value="5"
+        >
+      </div>
+
+      <div>
+        <label for="letterCase">Letter Format</label>
+        <select id="letterCase">
+          <option value="lower">Lowercase</option>
+          <option value="upper">Uppercase</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="removeHyphens">
+      <label for="removeHyphens">Remove hyphens</label>
+    </div>
+
+    <div class="buttons">
+      <button id="generateBtn" type="button">
+        Generate UUIDs
+      </button>
+
+      <button id="clearBtn" type="button" class="light">
+        Clear
+      </button>
+    </div>
+
+    <div id="inputStatus" class="status" role="status"></div>
+
+    <section id="resultPanel" class="result" hidden>
+      <label>Generated UUIDs</label>
+
+      <div id="uuidList" class="uuid-list"></div>
+
+      <div class="buttons">
+        <button id="copyAllBtn" type="button">
+          Copy All
+        </button>
+
+        <button id="downloadBtn" type="button" class="secondary">
+          Download TXT
+        </button>
+      </div>
+
+      <div id="outputStatus" class="status" role="status"></div>
+    </section>
+
+    <div class="note">
+      <strong>Note:</strong> This tool generates random UUID v4 values
+      using your browser's cryptographically secure random number
+      generator. UUIDs are intended to be practically unique, not
+      mathematically guaranteed collision-free.
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const quantityInput = document.getElementById("quantity");
+      const letterCase = document.getElementById("letterCase");
+      const removeHyphens = document.getElementById("removeHyphens");
+
+      const generateBtn = document.getElementById("generateBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const copyAllBtn = document.getElementById("copyAllBtn");
+      const downloadBtn = document.getElementById("downloadBtn");
+
+      const resultPanel = document.getElementById("resultPanel");
+      const uuidList = document.getElementById("uuidList");
+
+      const inputStatus = document.getElementById("inputStatus");
+      const outputStatus = document.getElementById("outputStatus");
+
+      let generatedUUIDs = [];
+
+      function showStatus(element, message, type) {
+        element.textContent = message;
+        element.className = "status " + type;
+      }
+
+      function clearStatus(element) {
+        element.textContent = "";
+        element.className = "status";
+      }
+
+      function createUUID() {
+        if (
+          window.crypto &&
+          typeof window.crypto.randomUUID === "function"
+        ) {
+          return window.crypto.randomUUID();
+        }
+
+        if (
+          !window.crypto ||
+          typeof window.crypto.getRandomValues !== "function"
+        ) {
+          throw new Error(
+            "Secure random number generation is not supported by this browser."
+          );
+        }
+
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+
+        // Set UUID version 4 bits.
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+
+        // Set UUID variant bits.
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+        const hex = Array.from(bytes, function (byte) {
+          return byte.toString(16).padStart(2, "0");
+        });
+
+        return (
+          hex.slice(0, 4).join("") + "-" +
+          hex.slice(4, 6).join("") + "-" +
+          hex.slice(6, 8).join("") + "-" +
+          hex.slice(8, 10).join("") + "-" +
+          hex.slice(10, 16).join("")
+        );
+      }
+
+      function applyFormat(uuid) {
+        let value = uuid;
+
+        if (removeHyphens.checked) {
+          value = value.replace(/-/g, "");
+        }
+
+        if (letterCase.value === "upper") {
+          value = value.toUpperCase();
+        } else {
+          value = value.toLowerCase();
+        }
+
+        return value;
+      }
+
+      function renderUUIDs() {
+        uuidList.innerHTML = "";
+
+        generatedUUIDs.forEach(function (uuid, index) {
+          const item = document.createElement("div");
+          item.className = "uuid-item";
+
+          const value = document.createElement("span");
+          value.className = "uuid-value";
+          value.textContent = uuid;
+
+          const copyButton = document.createElement("button");
+          copyButton.type = "button";
+          copyButton.className = "copy-one";
+          copyButton.textContent = "Copy";
+
+          copyButton.addEventListener("click", async function () {
+            try {
+              await navigator.clipboard.writeText(uuid);
+
+              showStatus(
+                outputStatus,
+                "UUID " + (index + 1) + " copied successfully.",
+                "success"
+              );
+
+            } catch (error) {
+              showStatus(
+                outputStatus,
+                "Copy failed. Please select the UUID manually.",
+                "error"
+              );
+            }
+          });
+
+          item.appendChild(value);
+          item.appendChild(copyButton);
+
+          uuidList.appendChild(item);
+        });
+      }
+
+      generateBtn.addEventListener("click", function () {
+        clearStatus(inputStatus);
+        clearStatus(outputStatus);
+
+        const quantity = Number(quantityInput.value);
+
+        if (
+          !Number.isInteger(quantity) ||
+          quantity < 1 ||
+          quantity > 100
+        ) {
+          resultPanel.hidden = true;
+
+          showStatus(
+            inputStatus,
+            "Please enter a whole number between 1 and 100.",
+            "error"
+          );
+          return;
+        }
+
+        try {
+          generatedUUIDs = [];
+
+          for (let i = 0; i < quantity; i++) {
+            generatedUUIDs.push(applyFormat(createUUID()));
+          }
+
+          renderUUIDs();
+          resultPanel.hidden = false;
+
+          showStatus(
+            inputStatus,
+            quantity + " UUID(s) generated successfully.",
+            "success"
+          );
+
+        } catch (error) {
+          console.error("UUID Generator Error:", error);
+
+          resultPanel.hidden = true;
+
+          showStatus(
+            inputStatus,
+            error.message || "Unable to generate UUIDs.",
+            "error"
+          );
+        }
+      });
+
+      copyAllBtn.addEventListener("click", async function () {
+        if (generatedUUIDs.length === 0) {
+          showStatus(
+            outputStatus,
+            "Generate UUIDs first.",
+            "error"
+          );
+          return;
+        }
+
+        try {
+          await navigator.clipboard.writeText(
+            generatedUUIDs.join("\n")
+          );
+
+          showStatus(
+            outputStatus,
+            "All UUIDs copied successfully.",
+            "success"
+          );
+
+        } catch (error) {
+          showStatus(
+            outputStatus,
+            "Copy failed. Please copy the UUIDs individually.",
+            "error"
+          );
+        }
+      });
+
+      downloadBtn.addEventListener("click", function () {
+        if (generatedUUIDs.length === 0) {
+          showStatus(
+            outputStatus,
+            "Generate UUIDs before downloading.",
+            "error"
+          );
+          return;
+        }
+
+        try {
+          const blob = new Blob(
+            [generatedUUIDs.join("\n")],
+            { type: "text/plain;charset=utf-8" }
+          );
+
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+
+          link.href = url;
+          link.download = "generated-uuids.txt";
+
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 1000);
+
+          showStatus(
+            outputStatus,
+            "UUID text file download started.",
+            "success"
+          );
+
+        } catch (error) {
+          console.error("Download Error:", error);
+
+          showStatus(
+            outputStatus,
+            "Unable to download the file.",
+            "error"
+          );
+        }
+      });
+
+      clearBtn.addEventListener("click", function () {
+        generatedUUIDs = [];
+        uuidList.innerHTML = "";
+
+        quantityInput.value = "5";
+        letterCase.value = "lower";
+        removeHyphens.checked = false;
+
+        resultPanel.hidden = true;
+
+        clearStatus(inputStatus);
+        clearStatus(outputStatus);
+      });
+
+    })();
+  </script>
+</body>
+</html>
