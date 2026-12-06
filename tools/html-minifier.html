@@ -223,10 +223,16 @@ document.getElementById("minifyBtn").addEventListener("click",()=>{
     resultPanel.scrollIntoView({behavior:"smooth"});
 
   }catch(error){
-    console.error(error);
-    resultPanel.classList.add("hidden");
-    setStatus("inputStatus","Unable to minify this HTML code.","error");
-  }
+  console.error("HTML Minifier Error:", error);
+
+  resultPanel.classList.add("hidden");
+
+  setStatus(
+    "inputStatus",
+    "Error: " + (error.message || String(error)),
+    "error"
+  );
+}
 });
 
 document.getElementById("clearBtn").addEventListener("click",()=>{
