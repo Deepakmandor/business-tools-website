@@ -1,0 +1,237 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Time Duration Calculator - BusinessTools</title>
+  <meta name="description" content="Calculate time duration between two times in hours and minutes. Supports overnight shifts and break deductions.">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 25px 15px;
+      background: #f5f5f5;
+      color: #303030;
+      font-family: Arial, sans-serif;
+    }
+    .container {
+      max-width: 720px;
+      margin: 25px auto;
+      padding: 30px;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 5px 25px rgba(0,0,0,.06);
+    }
+    h1 { margin-top: 0; font-size: 28px; }
+    .subtitle { color: #777; line-height: 1.6; }
+    .field { margin: 22px 0; }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 9px;
+    }
+    input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    button {
+      padding: 13px 20px;
+      border: 0;
+      border-radius: 8px;
+      background: #ad7254;
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { opacity: .9; }
+    .secondary { background: #424242; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .result {
+      display: none;
+      margin-top: 28px;
+      padding: 22px;
+      background: #f8f5f2;
+      border-radius: 12px;
+    }
+    .result h2 { margin-top: 0; font-size: 21px; }
+    .duration {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .box {
+      padding: 20px 10px;
+      background: white;
+      border: 1px solid #eee;
+      border-radius: 9px;
+      text-align: center;
+    }
+    .box strong {
+      display: block;
+      color: #ad7254;
+      font-size: 30px;
+    }
+    .box span { color: #666; font-size: 13px; }
+    .detail {
+      padding: 13px 0;
+      border-top: 1px solid #e6ded8;
+      line-height: 1.5;
+    }
+    .error {
+      display: none;
+      margin-top: 15px;
+      color: #b3261e;
+      font-size: 14px;
+    }
+    .hint { color: #777; font-size: 13px; line-height: 1.5; }
+    @media(max-width: 480px) {
+      .container { padding: 22px 17px; }
+      .box strong { font-size: 25px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Time Duration Calculator</h1>
+    <p class="subtitle">
+      Calculate the time between two times in hours and minutes.
+      Supports overnight shifts and break deductions.
+    </p>
+
+    <div class="field">
+      <label for="startTime">Start Time</label>
+      <input type="time" id="startTime" value="09:00">
+    </div>
+
+    <div class="field">
+      <label for="endTime">End Time</label>
+      <input type="time" id="endTime" value="17:00">
+    </div>
+
+    <div class="field">
+      <label for="breakMinutes">Break Duration (Minutes)</label>
+      <input type="number" id="breakMinutes" min="0" step="1" value="0" placeholder="e.g. 30">
+      <p class="hint">Break time will be deducted from the total duration.</p>
+    </div>
+
+    <div class="actions">
+      <button type="button" id="calculateBtn">Calculate Duration</button>
+      <button type="button" class="secondary" id="resetBtn">Reset</button>
+    </div>
+
+    <p class="error" id="error" role="alert"></p>
+
+    <section class="result" id="result" aria-live="polite">
+      <h2>Calculated Duration</h2>
+
+      <div class="duration">
+        <div class="box">
+          <strong id="hours">0</strong>
+          <span>Hours</span>
+        </div>
+        <div class="box">
+          <strong id="minutes">0</strong>
+          <span>Minutes</span>
+        </div>
+      </div>
+
+      <div class="detail" id="totalMinutes"></div>
+      <div class="detail" id="decimalHours"></div>
+      <div class="detail" id="grossDuration"></div>
+      <div class="detail" id="breakDeduction"></div>
+    </section>
+  </main>
+
+  <script>
+    const startInput = document.getElementById("startTime");
+    const endInput = document.getElementById("endTime");
+    const breakInput = document.getElementById("breakMinutes");
+    const result = document.getElementById("result");
+    const error = document.getElementById("error");
+
+    function showError(message) {
+      error.textContent = message;
+      error.style.display = "block";
+    }
+
+    function calculateDuration() {
+      error.style.display = "none";
+      result.style.display = "none";
+
+      if (!startInput.value || !endInput.value) {
+        showError("Please enter both start time and end time.");
+        return;
+      }
+
+      const breakMinutes = Number(breakInput.value);
+
+      if (
+        breakInput.value.trim() === "" ||
+        !Number.isFinite(breakMinutes) ||
+        breakMinutes < 0 ||
+        !Number.isInteger(breakMinutes)
+      ) {
+        showError("Please enter a valid non-negative whole number for break minutes.");
+        return;
+      }
+
+      const [startHour, startMinute] = startInput.value.split(":").map(Number);
+      const [endHour, endMinute] = endInput.value.split(":").map(Number);
+
+      const start = startHour * 60 + startMinute;
+      let end = endHour * 60 + endMinute;
+
+      // If end time is earlier than start time, assume next day.
+      if (end < start) {
+        end += 24 * 60;
+      }
+
+      const grossMinutes = end - start;
+
+      if (breakMinutes > grossMinutes) {
+        showError("Break duration cannot exceed the total time duration.");
+        return;
+      }
+
+      const netMinutes = grossMinutes - breakMinutes;
+      const hours = Math.floor(netMinutes / 60);
+      const minutes = netMinutes % 60;
+
+      document.getElementById("hours").textContent = hours;
+      document.getElementById("minutes").textContent = minutes;
+
+      document.getElementById("totalMinutes").textContent =
+        "Net duration: " + netMinutes + " minutes";
+
+      document.getElementById("decimalHours").textContent =
+        "Decimal hours: " + (netMinutes / 60).toFixed(2);
+
+      document.getElementById("grossDuration").textContent =
+        "Total duration before break: " +
+        Math.floor(grossMinutes / 60) + " hours " +
+        (grossMinutes % 60) + " minutes";
+
+      document.getElementById("breakDeduction").textContent =
+        "Break deducted: " + breakMinutes + " minutes";
+
+      result.style.display = "block";
+    }
+
+    document.getElementById("calculateBtn").addEventListener("click", calculateDuration);
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      startInput.value = "09:00";
+      endInput.value = "17:00";
+      breakInput.value = "0";
+      result.style.display = "none";
+      error.style.display = "none";
+    });
+  </script>
+</body>
+</html>
