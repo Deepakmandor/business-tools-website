@@ -1,0 +1,490 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Rotate PDF pages online. Rotate all pages or selected pages and preview before downloading.">
+  <title>Rotate PDF - BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+
+  <style>
+    .rotate-wrap{max-width:1000px;margin:35px auto;padding:22px;background:#fff;border:1px solid #e5e5e5;border-radius:14px}
+    .rotate-wrap h1{text-align:center;margin-bottom:8px}
+    .rotate-sub{text-align:center;color:#666;margin-bottom:25px}
+    .rotate-label{display:block;font-weight:600;margin:18px 0 8px}
+    .rotate-upload{display:block;border:2px dashed #bbb;border-radius:12px;padding:30px 15px;text-align:center;background:#fafafa;cursor:pointer}
+    .rotate-upload:hover{border-color:#777}
+    .rotate-upload strong{display:block;margin-bottom:7px}
+    .rotate-upload span{font-size:13px;color:#777}
+    .rotate-upload input{display:none}
+    .rotate-file{padding:14px;border:1px solid #e5e5e5;border-radius:9px;margin-top:15px;overflow-wrap:anywhere}
+    .rotate-file strong{display:block;margin-bottom:5px}
+    .rotate-file span{font-size:13px;color:#777}
+    .rotate-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+    .rotate-stat{border:1px solid #e5e5e5;border-radius:9px;padding:15px}
+    .rotate-stat span{display:block;font-size:13px;color:#777;margin-bottom:7px}
+    .rotate-stat strong{font-size:22px;color:#424242}
+    .rotate-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+    .rotate-option{border:1px solid #ddd;border-radius:9px;padding:15px;text-align:center;cursor:pointer}
+    .rotate-option input{accent-color:#424242}
+    .rotate-option strong{display:block;font-size:20px;margin-top:8px}
+    .rotate-option span{font-size:12px;color:#777}
+    .rotate-field input{width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;font-size:15px}
+    .rotate-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+    .rotate-actions button{padding:12px 18px;border:0;border-radius:7px;background:#eee;color:#333;font-weight:600;cursor:pointer}
+    .rotate-actions button.primary{background:#424242;color:#fff}
+    .rotate-actions button:disabled{opacity:.5;cursor:not-allowed}
+    .rotate-status{font-size:13px;color:#557b48;margin-top:14px;min-height:20px;line-height:1.5}
+    .rotate-error{color:#b42318}
+    .rotate-preview-section{margin-top:28px;border-top:1px solid #e5e5e5;padding-top:22px}
+    .rotate-preview-section h2{font-size:20px;margin-bottom:8px}
+    .rotate-hint{font-size:13px;color:#777;margin-bottom:14px}
+    .rotate-preview{width:100%;height:650px;border:1px solid #ddd;border-radius:9px;background:#f2f2f2}
+    .rotate-placeholder{border:1px dashed #ccc;border-radius:9px;padding:55px 15px;text-align:center;color:#777;background:#fafafa}
+    .rotate-note{font-size:13px;color:#777;line-height:1.6;margin-top:20px}
+    .hidden{display:none!important}
+    @media(max-width:600px){
+      .rotate-wrap{margin:18px 10px;padding:15px}
+      .rotate-stats{grid-template-columns:1fr}
+      .rotate-options{grid-template-columns:1fr}
+      .rotate-preview{height:480px}
+    }
+  </style>
+</head>
+
+<body>
+<main class="rotate-wrap">
+
+  <h1>Rotate PDF</h1>
+  <p class="rotate-sub">Rotate all pages or selected pages and preview the result before downloading.</p>
+
+  <label class="rotate-label">Upload PDF File</label>
+
+  <label class="rotate-upload" for="pdfInput">
+    <strong>Click to upload PDF</strong>
+    <span>Select one PDF document. Maximum file size: 25 MB.</span>
+    <input type="file" id="pdfInput" accept=".pdf,application/pdf">
+  </label>
+
+  <div id="fileDetails" class="rotate-file hidden">
+    <strong id="fileName"></strong>
+    <span id="fileSize"></span>
+  </div>
+
+  <div class="rotate-stats">
+    <div class="rotate-stat">
+      <span>Total PDF Pages</span>
+      <strong id="pageCount">0</strong>
+    </div>
+    <div class="rotate-stat">
+      <span>Pages to Rotate</span>
+      <strong id="selectedCount">0</strong>
+    </div>
+  </div>
+
+  <label class="rotate-label">Rotation Angle</label>
+
+  <div class="rotate-options">
+    <label class="rotate-option">
+      <input type="radio" name="angle" value="90" checked>
+      <strong>↻ 90°</strong>
+      <span>Clockwise</span>
+    </label>
+
+    <label class="rotate-option">
+      <input type="radio" name="angle" value="180">
+      <strong>↻ 180°</strong>
+      <span>Upside down</span>
+    </label>
+
+    <label class="rotate-option">
+      <input type="radio" name="angle" value="270">
+      <strong>↺ 270°</strong>
+      <span>Counter-clockwise</span>
+    </label>
+  </div>
+
+  <label class="rotate-label">Pages to Rotate</label>
+
+  <div style="margin:12px 0">
+    <label>
+      <input type="radio" name="pageMode" value="all" checked>
+      Rotate all pages
+    </label>
+  </div>
+
+  <div style="margin:12px 0">
+    <label>
+      <input type="radio" name="pageMode" value="selected">
+      Rotate selected pages only
+    </label>
+  </div>
+
+  <div id="rangeField" class="rotate-field hidden">
+    <label class="rotate-label" for="pageRanges">Enter Page Numbers or Ranges</label>
+    <input type="text" id="pageRanges" placeholder="Example: 1-3, 5, 8-10">
+    <p style="font-size:12px;color:#777;margin-top:7px">
+      Use commas between page numbers and hyphens for ranges.
+    </p>
+  </div>
+
+  <div class="rotate-actions">
+    <button type="button" class="primary" id="rotateBtn" disabled>Rotate & Preview PDF</button>
+    <button type="button" id="clearBtn">Clear All</button>
+  </div>
+
+  <div class="rotate-status" id="status" aria-live="polite"></div>
+
+  <section class="rotate-preview-section">
+    <h2>Rotated PDF Preview</h2>
+    <p class="rotate-hint">Check the complete rotated document before downloading.</p>
+
+    <div id="previewPlaceholder" class="rotate-placeholder">
+      <strong>Your rotated PDF preview will appear here.</strong>
+      <p>Upload a PDF and click Rotate & Preview PDF.</p>
+    </div>
+
+    <iframe
+      id="pdfPreview"
+      class="rotate-preview hidden"
+      title="Rotated PDF Preview">
+    </iframe>
+
+    <div class="rotate-actions">
+      <button type="button" class="primary" id="downloadBtn" disabled>Download Rotated PDF</button>
+    </div>
+  </section>
+
+  <p class="rotate-note">
+    Privacy: Your PDF is processed locally in your browser and is not uploaded to our server.
+    Password-protected PDFs may not be supported. Internet connection is required for the PDF library.
+  </p>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+
+<script>
+(() => {
+  const pdfInput = document.getElementById("pdfInput");
+  const rotateBtn = document.getElementById("rotateBtn");
+  const downloadBtn = document.getElementById("downloadBtn");
+  const pageRanges = document.getElementById("pageRanges");
+  const rangeField = document.getElementById("rangeField");
+  const preview = document.getElementById("pdfPreview");
+  const placeholder = document.getElementById("previewPlaceholder");
+  const status = document.getElementById("status");
+
+  const MAX_SIZE = 25 * 1024 * 1024;
+
+  let selectedFile = null;
+  let totalPages = 0;
+  let outputBlob = null;
+  let previewUrl = null;
+  let isProcessing = false;
+  let uploadVersion = 0;
+
+  function showStatus(message, error = false) {
+    status.textContent = message;
+    status.classList.toggle("rotate-error", error);
+  }
+
+  function clearOutput() {
+    outputBlob = null;
+    downloadBtn.disabled = true;
+
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+    }
+
+    preview.removeAttribute("src");
+    preview.classList.add("hidden");
+    placeholder.classList.remove("hidden");
+  }
+
+  function getPageMode() {
+    return document.querySelector('input[name="pageMode"]:checked').value;
+  }
+
+  function getAngle() {
+    return Number(document.querySelector('input[name="angle"]:checked').value);
+  }
+
+  function parseRanges(value) {
+    const parts = value.split(",").map(item => item.trim());
+
+    if (!parts.length || parts.some(item => !item)) {
+      throw new Error("Enter valid page numbers or ranges.");
+    }
+
+    const pages = [];
+    const seen = new Set();
+
+    for (const part of parts) {
+      if (/^\d+$/.test(part)) {
+        const page = Number(part);
+
+        if (page < 1 || page > totalPages) {
+          throw new Error("Page " + page + " is outside the document.");
+        }
+
+        if (!seen.has(page)) {
+          pages.push(page - 1);
+          seen.add(page);
+        }
+
+        continue;
+      }
+
+      const match = part.match(/^(\d+)\s*-\s*(\d+)$/);
+
+      if (!match) {
+        throw new Error("Invalid page range: " + part);
+      }
+
+      const start = Number(match[1]);
+      const end = Number(match[2]);
+
+      if (start < 1 || end > totalPages || start > end) {
+        throw new Error("Invalid page range: " + part);
+      }
+
+      for (let page = start; page <= end; page++) {
+        if (!seen.has(page)) {
+          pages.push(page - 1);
+          seen.add(page);
+        }
+      }
+    }
+
+    if (!pages.length) {
+      throw new Error("No pages selected.");
+    }
+
+    return pages;
+  }
+
+  function updatePageCount() {
+    if (!totalPages) {
+      document.getElementById("selectedCount").textContent = "0";
+      return;
+    }
+
+    if (getPageMode() === "all") {
+      document.getElementById("selectedCount").textContent = totalPages;
+      return;
+    }
+
+    try {
+      document.getElementById("selectedCount").textContent =
+        parseRanges(pageRanges.value).length;
+    } catch {
+      document.getElementById("selectedCount").textContent = "—";
+    }
+  }
+
+  function invalidatePreview() {
+    clearOutput();
+    updatePageCount();
+  }
+
+  function updateMode() {
+    rangeField.classList.toggle("hidden", getPageMode() !== "selected");
+    invalidatePreview();
+  }
+
+  async function loadPdf(file) {
+    const currentVersion = ++uploadVersion;
+
+    selectedFile = null;
+    totalPages = 0;
+    clearOutput();
+
+    document.getElementById("pageCount").textContent = "0";
+    document.getElementById("selectedCount").textContent = "0";
+    document.getElementById("fileDetails").classList.add("hidden");
+    rotateBtn.disabled = true;
+
+    if (!file) return;
+
+    const isPdf = file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+
+    if (!isPdf) {
+      showStatus("Please select a valid PDF file.", true);
+      return;
+    }
+
+    if (file.size === 0 || file.size > MAX_SIZE) {
+      showStatus("PDF must be larger than 0 bytes and no more than 25 MB.", true);
+      return;
+    }
+
+    if (typeof PDFLib === "undefined") {
+      showStatus("PDF library could not load. Check your internet connection.", true);
+      return;
+    }
+
+    showStatus("Reading PDF file...");
+
+    try {
+      const bytes = await file.arrayBuffer();
+      const pdf = await PDFLib.PDFDocument.load(bytes);
+
+      if (currentVersion !== uploadVersion) return;
+
+      totalPages = pdf.getPageCount();
+
+      if (!totalPages) {
+        throw new Error("PDF contains no pages.");
+      }
+
+      selectedFile = file;
+
+      document.getElementById("pageCount").textContent = totalPages;
+      document.getElementById("fileName").textContent = file.name;
+      document.getElementById("fileSize").textContent =
+        (file.size / (1024 * 1024)).toFixed(2) + " MB";
+
+      document.getElementById("fileDetails").classList.remove("hidden");
+
+      pageRanges.value = totalPages === 1 ? "1" : "1-" + totalPages;
+
+      rotateBtn.disabled = false;
+      updatePageCount();
+
+      showStatus("PDF loaded successfully. " + totalPages + " page(s) found.");
+
+    } catch (error) {
+      if (currentVersion !== uploadVersion) return;
+
+      selectedFile = null;
+      totalPages = 0;
+      document.getElementById("pageCount").textContent = "0";
+      showStatus("Could not read PDF: " + error.message, true);
+    }
+  }
+
+  pdfInput.addEventListener("change", () => {
+    loadPdf(pdfInput.files[0]);
+  });
+
+  document.querySelectorAll('input[name="pageMode"]').forEach(input => {
+    input.addEventListener("change", updateMode);
+  });
+
+  document.querySelectorAll('input[name="angle"]').forEach(input => {
+    input.addEventListener("change", invalidatePreview);
+  });
+
+  pageRanges.addEventListener("input", invalidatePreview);
+
+  async function rotatePdf() {
+    if (!selectedFile || !totalPages || isProcessing) {
+      showStatus("Please upload a valid PDF first.", true);
+      return;
+    }
+
+    if (typeof PDFLib === "undefined") {
+      showStatus("PDF library could not load. Refresh and try again.", true);
+      return;
+    }
+
+    isProcessing = true;
+    rotateBtn.disabled = true;
+    clearOutput();
+
+    try {
+      const currentFile = selectedFile;
+      const bytes = await currentFile.arrayBuffer();
+      const pdf = await PDFLib.PDFDocument.load(bytes);
+
+      const angle = getAngle();
+
+      const pagesToRotate = getPageMode() === "all"
+        ? Array.from({length: totalPages}, (_, index) => index)
+        : parseRanges(pageRanges.value);
+
+      showStatus("Rotating " + pagesToRotate.length + " page(s)...");
+
+      for (const pageIndex of pagesToRotate) {
+        const page = pdf.getPage(pageIndex);
+        const currentRotation = page.getRotation().angle;
+        const newRotation = ((currentRotation + angle) % 360 + 360) % 360;
+
+        page.setRotation(PDFLib.degrees(newRotation));
+      }
+
+      showStatus("Generating rotated PDF preview...");
+
+      const outputBytes = await pdf.save();
+      outputBlob = new Blob([outputBytes], {type: "application/pdf"});
+
+      previewUrl = URL.createObjectURL(outputBlob);
+      preview.src = previewUrl;
+
+      preview.classList.remove("hidden");
+      placeholder.classList.add("hidden");
+
+      downloadBtn.disabled = false;
+
+      showStatus(
+        "Successfully rotated " + pagesToRotate.length +
+        " page(s) by " + angle + " degrees. Review the preview before downloading."
+      );
+
+    } catch (error) {
+      clearOutput();
+      showStatus("Rotation failed: " + error.message, true);
+
+    } finally {
+      isProcessing = false;
+      rotateBtn.disabled = !selectedFile;
+    }
+  }
+
+  rotateBtn.addEventListener("click", rotatePdf);
+
+  downloadBtn.addEventListener("click", () => {
+    if (!outputBlob) return;
+
+    const url = URL.createObjectURL(outputBlob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "business-tools-rotated.pdf";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    showStatus("Rotated PDF download started.");
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    uploadVersion++;
+    selectedFile = null;
+    totalPages = 0;
+    pageRanges.value = "";
+    pdfInput.value = "";
+
+    clearOutput();
+
+    document.getElementById("pageCount").textContent = "0";
+    document.getElementById("selectedCount").textContent = "0";
+    document.getElementById("fileDetails").classList.add("hidden");
+
+    rotateBtn.disabled = true;
+
+    showStatus("PDF selection cleared.");
+  });
+
+  updateMode();
+})();
+</script>
+</body>
+</html>
