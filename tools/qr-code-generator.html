@@ -1,0 +1,340 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Create free QR codes for URLs, text, phone numbers, email and Wi-Fi. Download your QR code as a PNG image.">
+  <title>QR Code Generator - BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .qr-wrap{max-width:900px;margin:40px auto;padding:24px;background:#fff;border:1px solid #e5e5e5;border-radius:14px}
+    .qr-wrap h1{text-align:center;margin-bottom:8px}
+    .qr-sub{text-align:center;color:#666;margin-bottom:26px}
+    .qr-label{display:block;font-weight:600;margin:16px 0 8px}
+    .qr-input,.qr-textarea,.qr-select{width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;font:15px Arial,sans-serif}
+    .qr-textarea{min-height:110px;resize:vertical;line-height:1.5}
+    .qr-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
+    .qr-tabs button,.qr-actions button{border:0;border-radius:7px;padding:11px 15px;cursor:pointer;font-weight:600;background:#eee;color:#333}
+    .qr-tabs button.active,.qr-actions button.primary{background:#424242;color:#fff}
+    .qr-tabs button:hover,.qr-actions button:hover{opacity:.85}
+    .qr-field{margin-top:14px}
+    .qr-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+    .qr-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:15px}
+    .qr-preview{margin-top:25px;padding:24px;border:1px solid #e5e5e5;border-radius:12px;text-align:center}
+    #qrOutput{display:flex;justify-content:center;align-items:center;min-height:220px;margin:15px auto;overflow:hidden}
+    #qrOutput img,#qrOutput canvas{max-width:100%;height:auto}
+    .qr-placeholder{color:#888;font-size:14px}
+    .qr-status{font-size:13px;color:#557b48;margin-top:12px;min-height:20px}
+    .qr-error{color:#b42318}
+    .qr-note{font-size:13px;color:#777;line-height:1.5;margin-top:18px}
+    .qr-hidden{display:none}
+    @media(max-width:600px){.qr-wrap{margin:20px 10px;padding:16px}.qr-options{grid-template-columns:1fr}.qr-tabs button{flex:1 1 40%}}
+  </style>
+</head>
+<body>
+
+<main class="qr-wrap">
+  <h1>QR Code Generator</h1>
+  <p class="qr-sub">Create and download QR codes for links, text, contact details and Wi-Fi.</p>
+
+  <label class="qr-label">Choose QR Code Type</label>
+  <div class="qr-tabs" id="qrTabs">
+    <button type="button" class="active" data-type="url">Website URL</button>
+    <button type="button" data-type="text">Plain Text</button>
+    <button type="button" data-type="phone">Phone</button>
+    <button type="button" data-type="email">Email</button>
+    <button type="button" data-type="wifi">Wi-Fi</button>
+  </div>
+
+  <section id="urlFields">
+    <label class="qr-label" for="urlInput">Website URL</label>
+    <input class="qr-input" id="urlInput" type="url" placeholder="https://example.com">
+  </section>
+
+  <section id="textFields" class="qr-hidden">
+    <label class="qr-label" for="textInput">Enter your text</label>
+    <textarea class="qr-textarea" id="textInput" placeholder="Enter any text here..."></textarea>
+  </section>
+
+  <section id="phoneFields" class="qr-hidden">
+    <label class="qr-label" for="phoneInput">Phone number (with country code)</label>
+    <input class="qr-input" id="phoneInput" type="tel" placeholder="+919876543210">
+  </section>
+
+  <section id="emailFields" class="qr-hidden">
+    <label class="qr-label" for="emailInput">Email address</label>
+    <input class="qr-input" id="emailInput" type="email" placeholder="hello@example.com">
+    <label class="qr-label" for="emailSubject">Email subject (optional)</label>
+    <input class="qr-input" id="emailSubject" type="text" placeholder="Business enquiry">
+    <label class="qr-label" for="emailBody">Email message (optional)</label>
+    <textarea class="qr-textarea" id="emailBody" placeholder="Write your message..."></textarea>
+  </section>
+
+  <section id="wifiFields" class="qr-hidden">
+    <label class="qr-label" for="wifiName">Wi-Fi network name (SSID)</label>
+    <input class="qr-input" id="wifiName" type="text" placeholder="My WiFi">
+    <label class="qr-label" for="wifiPassword">Wi-Fi password</label>
+    <input class="qr-input" id="wifiPassword" type="text" placeholder="Enter Wi-Fi password">
+    <label class="qr-label" for="wifiSecurity">Security type</label>
+    <select class="qr-select" id="wifiSecurity">
+      <option value="WPA">WPA / WPA2 / WPA3</option>
+      <option value="WEP">WEP</option>
+      <option value="nopass">No password (Open network)</option>
+    </select>
+    <label class="qr-check" style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px">
+      <input type="checkbox" id="wifiHidden">
+      Hidden network
+    </label>
+  </section>
+
+  <div class="qr-options">
+    <div>
+      <label class="qr-label" for="qrSize">QR Code Size</label>
+      <select class="qr-select" id="qrSize">
+        <option value="200">200 × 200</option>
+        <option value="300" selected>300 × 300</option>
+        <option value="500">500 × 500</option>
+        <option value="800">800 × 800</option>
+      </select>
+    </div>
+    <div>
+      <label class="qr-label" for="qrLevel">Error Correction</label>
+      <select class="qr-select" id="qrLevel">
+        <option value="L">Low</option>
+        <option value="M" selected>Medium</option>
+        <option value="Q">Quartile</option>
+        <option value="H">High</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="qr-actions">
+    <button type="button" class="primary" id="generateBtn">Generate QR Code</button>
+    <button type="button" id="clearBtn">Clear All</button>
+  </div>
+
+  <div class="qr-preview">
+    <h3>Your QR Code</h3>
+    <div id="qrOutput">
+      <span class="qr-placeholder">Your QR code will appear here.</span>
+    </div>
+    <div class="qr-actions" style="justify-content:center">
+      <button type="button" class="primary" id="downloadBtn" disabled>Download PNG</button>
+    </div>
+    <div class="qr-status" id="status" aria-live="polite"></div>
+  </div>
+
+  <p class="qr-note">
+    Privacy: QR content is processed in your browser. The QR library loads from a third-party CDN.
+    This creates a static QR code; changing the original URL later will not change an already downloaded QR image.
+    Avoid putting passwords or confidential information in public QR codes.
+  </p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+(() => {
+  const output = document.getElementById("qrOutput");
+  const status = document.getElementById("status");
+  const downloadBtn = document.getElementById("downloadBtn");
+
+  let currentType = "url";
+  let generated = false;
+
+  const sections = {
+    url: document.getElementById("urlFields"),
+    text: document.getElementById("textFields"),
+    phone: document.getElementById("phoneFields"),
+    email: document.getElementById("emailFields"),
+    wifi: document.getElementById("wifiFields")
+  };
+
+  function showError(message) {
+    status.textContent = message;
+    status.classList.add("qr-error");
+    generated = false;
+    downloadBtn.disabled = true;
+  }
+
+  function getContent() {
+    if (currentType === "url") {
+      const value = document.getElementById("urlInput").value.trim();
+      if (!value) throw new Error("Please enter a website URL.");
+
+      let parsed;
+      try {
+        parsed = new URL(value);
+      } catch {
+        throw new Error("Enter a valid URL, including https:// or http://.");
+      }
+
+      if (!["http:", "https:"].includes(parsed.protocol)) {
+        throw new Error("Only HTTP and HTTPS website URLs are supported.");
+      }
+      return parsed.href;
+    }
+
+    if (currentType === "text") {
+      const value = document.getElementById("textInput").value;
+      if (!value.trim()) throw new Error("Please enter some text.");
+      return value;
+    }
+
+    if (currentType === "phone") {
+      const value = document.getElementById("phoneInput").value.trim();
+      if (!value || !/^\+?[0-9\s().-]{7,20}$/.test(value)) {
+        throw new Error("Enter a valid phone number.");
+      }
+      return "tel:" + value.replace(/[\s().-]/g, "");
+    }
+
+    if (currentType === "email") {
+      const email = document.getElementById("emailInput").value.trim();
+      const subject = document.getElementById("emailSubject").value;
+      const body = document.getElementById("emailBody").value;
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new Error("Enter a valid email address.");
+      }
+
+      const params = new URLSearchParams();
+      if (subject) params.set("subject", subject);
+      if (body) params.set("body", body);
+
+      return "mailto:" + email + (params.toString() ? "?" + params.toString() : "");
+    }
+
+    if (currentType === "wifi") {
+      const ssid = document.getElementById("wifiName").value;
+      const password = document.getElementById("wifiPassword").value;
+      const security = document.getElementById("wifiSecurity").value;
+      const hidden = document.getElementById("wifiHidden").checked;
+
+      if (!ssid.trim()) throw new Error("Enter your Wi-Fi network name.");
+      if (security !== "nopass" && !password) {
+        throw new Error("Enter the Wi-Fi password.");
+      }
+
+      const escapeWifi = value =>
+        value.replace(/([\\;,:"'])/g, "\\$1");
+
+      return "WIFI:T:" + security +
+        ";S:" + escapeWifi(ssid) +
+        ";P:" + escapeWifi(security === "nopass" ? "" : password) +
+        ";H:" + (hidden ? "true" : "false") + ";;";
+    }
+  }
+
+  function generate() {
+    status.classList.remove("qr-error");
+    output.innerHTML = "";
+    generated = false;
+    downloadBtn.disabled = true;
+
+    if (typeof QRCode === "undefined") {
+      showError("QR library could not load. Check your internet connection and refresh the page.");
+      return;
+    }
+
+    try {
+      const content = getContent();
+      const size = Number(document.getElementById("qrSize").value);
+      const level = document.getElementById("qrLevel").value;
+
+      const correctionLevels = {
+        L: QRCode.CorrectLevel.L,
+        M: QRCode.CorrectLevel.M,
+        Q: QRCode.CorrectLevel.Q,
+        H: QRCode.CorrectLevel.H
+      };
+
+      new QRCode(output, {
+        text: content,
+        width: size,
+        height: size,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: correctionLevels[level]
+      });
+
+      generated = true;
+      downloadBtn.disabled = false;
+      status.textContent = "QR code generated successfully. Scan it to verify the content.";
+
+    } catch (error) {
+      output.innerHTML = "";
+      showError(error.message || "Could not generate QR code. Try a shorter input or lower error correction.");
+    }
+  }
+
+  document.getElementById("qrTabs").addEventListener("click", event => {
+    const button = event.target.closest("button[data-type]");
+    if (!button) return;
+
+    currentType = button.dataset.type;
+
+    document.querySelectorAll("#qrTabs button").forEach(item => {
+      item.classList.toggle("active", item === button);
+    });
+
+    Object.entries(sections).forEach(([key, section]) => {
+      section.classList.toggle("qr-hidden", key !== currentType);
+    });
+
+    output.innerHTML = '<span class="qr-placeholder">Generate a new QR code.</span>';
+    status.textContent = "";
+    generated = false;
+    downloadBtn.disabled = true;
+  });
+
+  document.getElementById("generateBtn").addEventListener("click", generate);
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    document.querySelectorAll(".qr-wrap input, .qr-wrap textarea").forEach(field => {
+      if (field.type === "checkbox") field.checked = false;
+      else field.value = "";
+    });
+
+    document.getElementById("wifiSecurity").value = "WPA";
+    document.getElementById("qrSize").value = "300";
+    document.getElementById("qrLevel").value = "M";
+
+    output.innerHTML = '<span class="qr-placeholder">Your QR code will appear here.</span>';
+    status.textContent = "All fields cleared.";
+    status.classList.remove("qr-error");
+    generated = false;
+    downloadBtn.disabled = true;
+  });
+
+  downloadBtn.addEventListener("click", () => {
+    if (!generated) return;
+
+    const canvas = output.querySelector("canvas");
+    const img = output.querySelector("img");
+    let dataUrl = "";
+
+    if (canvas) {
+      dataUrl = canvas.toDataURL("image/png");
+    } else if (img && img.src) {
+      dataUrl = img.src;
+    }
+
+    if (!dataUrl || !dataUrl.startsWith("data:image/png")) {
+      status.textContent = "QR image is not ready. Generate it again.";
+      status.classList.add("qr-error");
+      return;
+    }
+
+    const link = document.createElement("a");
+    link.href = dataUrl;
+    link.download = "business-tools-qr-code.png";
+    link.click();
+    status.textContent = "PNG download started.";
+  });
+
+})();
+</script>
+</body>
+</html>
