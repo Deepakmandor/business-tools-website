@@ -1,0 +1,378 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Organize PDF - BusinessTools</title>
+<meta name="description" content="Reorder PDF pages visually using drag and drop. Preview and download your organized PDF.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#252525;font-family:Arial,sans-serif}
+.container{max-width:1050px;margin:35px auto;padding:20px}
+.header{text-align:center;margin-bottom:28px}
+.header h1{font-size:30px;margin:0 0 10px}
+.header p{color:#666;margin:0}
+.panel{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:24px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 16px}
+.upload{border:2px dashed #b9a18f;border-radius:10px;padding:28px;text-align:center;background:#fcfaf8}
+.upload input{max-width:100%;margin-top:14px}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px;margin-top:20px}
+.page{border:2px solid #e5e5e5;border-radius:9px;padding:9px;background:#fff;cursor:grab;position:relative;user-select:none}
+.page.dragging{opacity:.35}
+.page.drag-over{border-color:#ad7254;background:#fcf7f3}
+.page canvas{width:100%;height:auto;display:block;background:#eee;border-radius:4px;pointer-events:none}
+.page-label{text-align:center;font-size:13px;font-weight:600;margin-top:8px}
+.page-number{position:absolute;top:13px;left:13px;background:#424242;color:#fff;padding:4px 8px;border-radius:5px;font-size:12px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button{border:0;border-radius:7px;padding:12px 18px;background:#424242;color:#fff;cursor:pointer;font-size:14px}
+button.primary{background:#ad7254}
+button.secondary{background:#eee;color:#333}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{font-size:14px;color:#555;margin-top:13px;white-space:pre-wrap}
+.error{color:#b42318}
+.success{color:#18794e}
+.note{font-size:13px;color:#777;line-height:1.5}
+.preview{width:100%;height:600px;border:1px solid #ddd;border-radius:8px}
+.hidden{display:none}
+@media(max-width:600px){
+.container{margin:12px auto;padding:12px}
+.panel{padding:16px}
+.header h1{font-size:25px}
+.pages{grid-template-columns:repeat(2,minmax(0,1fr))}
+.preview{height:450px}
+}
+</style>
+</head>
+<body>
+<main class="container">
+
+<header class="header">
+<h1>Organize PDF</h1>
+<p>Rearrange PDF pages using drag and drop.</p>
+</header>
+
+<section class="panel">
+<h2>1. Upload PDF</h2>
+<div class="upload">
+<strong>Select your PDF file</strong><br>
+<input type="file" id="pdfFile" accept="application/pdf">
+<p class="note">Maximum file size: 25 MB | Maximum pages: 100</p>
+</div>
+<div id="status" class="status">Choose a PDF file to get started.</div>
+</section>
+
+<section class="panel hidden" id="organizePanel">
+<h2>2. Arrange PDF Pages</h2>
+<p class="note">Drag any page and drop it at the position where you want it. The page order shown here will be used in the final PDF.</p>
+
+<div class="actions">
+<button class="secondary" id="resetOrder">Reset Original Order</button>
+</div>
+
+<div id="pages" class="pages"></div>
+
+<div class="actions">
+<button class="primary" id="organizeBtn">Apply Order & Preview</button>
+</div>
+</section>
+
+<section class="panel hidden" id="resultPanel">
+<h2>3. Preview Organized PDF</h2>
+<div id="resultStatus" class="status success"></div>
+<iframe id="preview" class="preview" title="Organized PDF preview"></iframe>
+<div class="actions">
+<button class="primary" id="downloadBtn">Download Organized PDF</button>
+<button class="secondary" id="startAgain">Start Again</button>
+</div>
+</section>
+
+</main>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const fileInput = document.getElementById("pdfFile");
+const statusBox = document.getElementById("status");
+const organizePanel = document.getElementById("organizePanel");
+const resultPanel = document.getElementById("resultPanel");
+const pagesContainer = document.getElementById("pages");
+const organizeBtn = document.getElementById("organizeBtn");
+
+let originalBytes = null;
+let originalOrder = [];
+let pageOrder = [];
+let outputBlob = null;
+let outputUrl = null;
+let draggedPage = null;
+let operationId = 0;
+
+function setStatus(message,type=""){
+  statusBox.textContent = message;
+  statusBox.className = "status " + type;
+}
+
+function renderPageCards(){
+  pagesContainer.innerHTML = "";
+
+  pageOrder.forEach((pageNumber,index)=>{
+    const card = document.createElement("div");
+    card.className = "page";
+    card.draggable = true;
+    card.dataset.page = pageNumber;
+
+    const canvas = document.createElement("canvas");
+    canvas.dataset.page = pageNumber;
+
+    const number = document.createElement("span");
+    number.className = "page-number";
+    number.textContent = "Page " + (index+1);
+
+    const label = document.createElement("div");
+    label.className = "page-label";
+    label.textContent = "Original page " + pageNumber;
+
+    card.appendChild(canvas);
+    card.appendChild(number);
+    card.appendChild(label);
+
+    card.addEventListener("dragstart",event=>{
+      draggedPage = pageNumber;
+      card.classList.add("dragging");
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain",String(pageNumber));
+    });
+
+    card.addEventListener("dragend",()=>{
+      draggedPage = null;
+      card.classList.remove("dragging");
+      document.querySelectorAll(".page").forEach(item=>{
+        item.classList.remove("drag-over");
+      });
+    });
+
+    card.addEventListener("dragover",event=>{
+      event.preventDefault();
+      if(draggedPage !== null && draggedPage !== pageNumber){
+        card.classList.add("drag-over");
+      }
+    });
+
+    card.addEventListener("dragleave",()=>{
+      card.classList.remove("drag-over");
+    });
+
+    card.addEventListener("drop",event=>{
+      event.preventDefault();
+      card.classList.remove("drag-over");
+
+      const source = draggedPage;
+      const target = pageNumber;
+
+      if(source === null || source === target) return;
+
+      const fromIndex = pageOrder.indexOf(source);
+      const toIndex = pageOrder.indexOf(target);
+
+      if(fromIndex === -1 || toIndex === -1) return;
+
+      pageOrder.splice(fromIndex,1);
+      pageOrder.splice(toIndex,0,source);
+
+      renderPageCards();
+    });
+
+    pagesContainer.appendChild(card);
+  });
+}
+
+async function renderThumbnails(pdf,currentOperation){
+  for(let i=1;i<=pdf.numPages;i++){
+    if(currentOperation !== operationId) return;
+
+    const page = await pdf.getPage(i);
+    const viewport = page.getViewport({scale:0.38});
+    const canvas = pagesContainer.querySelector(
+      'canvas[data-page="'+i+'"]'
+    );
+
+    if(!canvas) continue;
+
+    const context = canvas.getContext("2d");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+
+    await page.render({
+      canvasContext:context,
+      viewport
+    }).promise;
+  }
+}
+
+fileInput.addEventListener("change",async()=>{
+  const currentOperation = ++operationId;
+  const file = fileInput.files[0];
+
+  organizePanel.classList.add("hidden");
+  resultPanel.classList.add("hidden");
+  pagesContainer.innerHTML = "";
+  originalBytes = null;
+  pageOrder = [];
+  originalOrder = [];
+  outputBlob = null;
+
+  if(outputUrl) URL.revokeObjectURL(outputUrl);
+  outputUrl = null;
+
+  if(!file) return;
+
+  if(file.type !== "application/pdf" &&
+     !file.name.toLowerCase().endsWith(".pdf")){
+    setStatus("Please select a valid PDF file.","error");
+    return;
+  }
+
+  if(file.size > 25*1024*1024){
+    setStatus("File is larger than 25 MB. Please choose a smaller PDF.","error");
+    return;
+  }
+
+  setStatus("Loading PDF pages...");
+
+  try{
+    const buffer = await file.arrayBuffer();
+    if(currentOperation !== operationId) return;
+
+    originalBytes = new Uint8Array(buffer);
+
+    const loadingTask = pdfjsLib.getDocument({
+      data:originalBytes.slice()
+    });
+
+    const pdf = await loadingTask.promise;
+    if(currentOperation !== operationId) return;
+
+    if(pdf.numPages < 1 || pdf.numPages > 100){
+      originalBytes = null;
+      setStatus("This tool supports PDFs with 1 to 100 pages.","error");
+      return;
+    }
+
+    originalOrder = Array.from(
+      {length:pdf.numPages},
+      (_,index)=>index+1
+    );
+
+    pageOrder = [...originalOrder];
+
+    renderPageCards();
+    organizePanel.classList.remove("hidden");
+
+    await renderThumbnails(pdf,currentOperation);
+    if(currentOperation !== operationId) return;
+
+    setStatus(
+      "PDF loaded successfully. Total pages: "+pdf.numPages+
+      ". Drag pages to change their order.",
+      "success"
+    );
+
+  }catch(error){
+    console.error(error);
+    if(currentOperation !== operationId) return;
+    setStatus("Could not read this PDF. It may be damaged or password-protected.","error");
+  }
+});
+
+document.getElementById("resetOrder").addEventListener("click",()=>{
+  pageOrder = [...originalOrder];
+  renderPageCards();
+
+  if(originalBytes){
+    pdfjsLib.getDocument({data:originalBytes.slice()}).promise
+      .then(pdf=>renderThumbnails(pdf,operationId))
+      .catch(console.error);
+  }
+});
+
+organizeBtn.addEventListener("click",async()=>{
+  if(!originalBytes || pageOrder.length === 0) return;
+
+  organizeBtn.disabled = true;
+  organizeBtn.textContent = "Processing...";
+  resultPanel.classList.remove("hidden");
+  document.getElementById("resultStatus").textContent =
+    "Creating organized PDF...";
+
+  try{
+    const {PDFDocument} = PDFLib;
+    const source = await PDFDocument.load(originalBytes);
+    const result = await PDFDocument.create();
+
+    const indices = pageOrder.map(number=>number-1);
+    const copiedPages = await result.copyPages(source,indices);
+
+    copiedPages.forEach(page=>result.addPage(page));
+
+    const resultBytes = await result.save();
+    outputBlob = new Blob([resultBytes],{
+      type:"application/pdf"
+    });
+
+    if(outputUrl) URL.revokeObjectURL(outputUrl);
+    outputUrl = URL.createObjectURL(outputBlob);
+
+    document.getElementById("preview").src = outputUrl;
+    document.getElementById("resultStatus").textContent =
+      "PDF organized successfully. Total pages: "+pageOrder.length;
+    document.getElementById("resultStatus").className =
+      "status success";
+
+    resultPanel.scrollIntoView({behavior:"smooth"});
+
+  }catch(error){
+    console.error(error);
+    document.getElementById("resultStatus").textContent =
+      "Could not organize this PDF. It may be encrypted or unsupported.";
+    document.getElementById("resultStatus").className =
+      "status error";
+  }finally{
+    organizeBtn.disabled = false;
+    organizeBtn.textContent = "Apply Order & Preview";
+  }
+});
+
+document.getElementById("downloadBtn").addEventListener("click",()=>{
+  if(!outputBlob || !outputUrl) return;
+
+  const link = document.createElement("a");
+  link.href = outputUrl;
+  link.download = "organized-document.pdf";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+});
+
+document.getElementById("startAgain").addEventListener("click",()=>{
+  operationId++;
+  fileInput.value = "";
+  originalBytes = null;
+  pageOrder = [];
+  originalOrder = [];
+  outputBlob = null;
+
+  if(outputUrl) URL.revokeObjectURL(outputUrl);
+  outputUrl = null;
+
+  pagesContainer.innerHTML = "";
+  organizePanel.classList.add("hidden");
+  resultPanel.classList.add("hidden");
+  setStatus("Choose a PDF file to get started.");
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+</script>
+</body>
+</html>
