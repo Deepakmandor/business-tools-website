@@ -1,0 +1,317 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Remove line breaks online. Join broken PDF text, preserve paragraphs, remove blank lines and clean extra spaces for free.">
+  <title>Remove Line Breaks - BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .line-wrap{max-width:1000px;margin:40px auto;padding:24px;background:#fff;border:1px solid #e5e5e5;border-radius:14px}
+    .line-wrap h1{text-align:center;margin-bottom:8px}
+    .line-sub{text-align:center;color:#666;margin-bottom:26px}
+    .line-label{display:block;font-weight:600;margin:16px 0 8px}
+    .line-area{width:100%;min-height:190px;padding:14px;border:1px solid #ccc;border-radius:9px;font:15px/1.6 Arial,sans-serif;resize:vertical}
+    .line-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+    .line-modes button,.line-actions button{border:0;border-radius:7px;padding:12px 14px;cursor:pointer;font-weight:600;background:#eee;color:#333;text-align:left}
+    .line-modes button.active,.line-actions button.primary{background:#424242;color:#fff}
+    .line-modes button:hover,.line-actions button:hover{opacity:.85}
+    .line-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+    .line-option{display:flex;align-items:center;gap:9px;font-size:14px}
+    .line-option input{width:16px;height:16px;accent-color:#424242}
+    .line-field{margin-top:14px}
+    .line-field label{font-size:14px;font-weight:600}
+    .line-field input{width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;margin-top:8px}
+    .line-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}
+    .line-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+    .line-stat{border:1px solid #e5e5e5;border-radius:9px;padding:15px}
+    .line-stat span{display:block;font-size:13px;color:#777;margin-bottom:7px}
+    .line-stat strong{font-size:22px;color:#424242}
+    .line-status{font-size:13px;color:#557b48;margin-top:12px;min-height:18px}
+    .line-note{font-size:13px;color:#777;line-height:1.5;margin-top:18px}
+    @media(max-width:600px){.line-wrap{margin:20px 10px;padding:16px}.line-modes,.line-options,.line-stats{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<main class="line-wrap">
+  <h1>Remove Line Breaks</h1>
+  <p class="line-sub">Join broken lines, fix copied PDF text and clean unwanted spaces instantly.</p>
+
+  <label class="line-label" for="inputText">Enter or paste your text</label>
+  <textarea id="inputText" class="line-area" placeholder="Paste text with unwanted line breaks here..."></textarea>
+
+  <label class="line-label">Choose line break action</label>
+  <div class="line-modes" id="modeButtons">
+    <button type="button" class="active" data-mode="spaces">Replace with spaces</button>
+    <button type="button" data-mode="paragraphs">Keep paragraphs</button>
+    <button type="button" data-mode="remove">Remove completely</button>
+    <button type="button" data-mode="commas">Replace with commas</button>
+    <button type="button" data-mode="custom">Custom separator</button>
+    <button type="button" data-mode="keep">Keep every line</button>
+  </div>
+
+  <div class="line-field" id="customField" hidden>
+    <label for="customSeparator">Custom separator</label>
+    <input type="text" id="customSeparator" value=" | " maxlength="30" placeholder="Enter separator">
+  </div>
+
+  <label class="line-label">Text cleanup options</label>
+  <div class="line-options">
+    <label class="line-option">
+      <input type="checkbox" id="trimLines" checked>
+      Trim spaces at line edges
+    </label>
+    <label class="line-option">
+      <input type="checkbox" id="collapseSpaces" checked>
+      Collapse repeated spaces and tabs
+    </label>
+    <label class="line-option">
+      <input type="checkbox" id="removeEmpty" checked>
+      Remove empty lines
+    </label>
+    <label class="line-option">
+      <input type="checkbox" id="fixHyphens">
+      Join words split by line-end hyphens
+    </label>
+    <label class="line-option">
+      <input type="checkbox" id="removeQuotes">
+      Remove email quote marks at line starts
+    </label>
+  </div>
+
+  <div class="line-actions">
+    <button type="button" class="primary" id="cleanBtn">Clean Text</button>
+    <button type="button" id="sampleBtn">Load Sample</button>
+    <button type="button" id="clearBtn">Clear All</button>
+  </div>
+
+  <div class="line-stats">
+    <div class="line-stat">
+      <span>Original Lines</span>
+      <strong id="beforeLines">0</strong>
+    </div>
+    <div class="line-stat">
+      <span>Result Lines</span>
+      <strong id="afterLines">0</strong>
+    </div>
+    <div class="line-stat">
+      <span>Characters Removed</span>
+      <strong id="removedChars">0</strong>
+    </div>
+  </div>
+
+  <label class="line-label" for="outputText">Cleaned Result</label>
+  <textarea id="outputText" class="line-area" readonly placeholder="Your cleaned text will appear here..."></textarea>
+
+  <div class="line-actions">
+    <button type="button" class="primary" id="copyBtn">Copy Result</button>
+    <button type="button" id="downloadBtn">Download TXT</button>
+    <button type="button" id="useBtn">Use Result as Input</button>
+  </div>
+
+  <div class="line-status" id="status" aria-live="polite"></div>
+
+  <p class="line-note">
+    Privacy: All processing happens in your browser. Your text is not uploaded to a server.
+    Review the result before using it, especially for addresses, poetry, tables and formatted documents.
+  </p>
+</main>
+
+<script>
+(() => {
+  const input = document.getElementById("inputText");
+  const output = document.getElementById("outputText");
+  const status = document.getElementById("status");
+  const customField = document.getElementById("customField");
+
+  const options = {
+    trim: document.getElementById("trimLines"),
+    collapse: document.getElementById("collapseSpaces"),
+    removeEmpty: document.getElementById("removeEmpty"),
+    fixHyphens: document.getElementById("fixHyphens"),
+    removeQuotes: document.getElementById("removeQuotes")
+  };
+
+  let mode = "spaces";
+
+  function cleanText(text) {
+    const originalLines = text.split(/\r\n|\n|\r/);
+    let lines = originalLines.slice();
+
+    if (options.removeQuotes.checked) {
+      lines = lines.map(line => line.replace(/^\s*>\s?/u, ""));
+    }
+
+    if (options.trim.checked) {
+      lines = lines.map(line => line.trim());
+    }
+
+    if (options.collapse.checked) {
+      lines = lines.map(line => line.replace(/[ \t\u00A0]+/gu, " "));
+    }
+
+    if (options.fixHyphens.checked) {
+      for (let i = 0; i < lines.length - 1; i++) {
+        if (/-$/.test(lines[i]) && lines[i + 1].trim()) {
+          lines[i] = lines[i].slice(0, -1) + lines[i + 1].trimStart();
+          lines.splice(i + 1, 1);
+          i--;
+        }
+      }
+    }
+
+    if (options.removeEmpty.checked) {
+      lines = lines.filter(line => line.trim() !== "");
+    }
+
+    let result;
+
+    switch (mode) {
+      case "spaces":
+        result = lines.join(" ");
+        break;
+      case "paragraphs": {
+        const paragraphGroups = text
+          .replace(/\r\n?/gu, "\n")
+          .split(/\n\s*\n/u)
+          .map(group => {
+            let groupLines = group.split("\n");
+            if (options.removeQuotes.checked) {
+              groupLines = groupLines.map(line => line.replace(/^\s*>\s?/u, ""));
+            }
+            if (options.trim.checked) {
+              groupLines = groupLines.map(line => line.trim());
+            }
+            if (options.collapse.checked) {
+              groupLines = groupLines.map(line => line.replace(/[ \t\u00A0]+/gu, " "));
+            }
+            if (options.fixHyphens.checked) {
+              for (let i = 0; i < groupLines.length - 1; i++) {
+                if (/-$/.test(groupLines[i]) && groupLines[i + 1].trim()) {
+                  groupLines[i] = groupLines[i].slice(0, -1) + groupLines[i + 1].trimStart();
+                  groupLines.splice(i + 1, 1);
+                  i--;
+                }
+              }
+            }
+            if (options.removeEmpty.checked) {
+              groupLines = groupLines.filter(line => line.trim() !== "");
+            }
+            return groupLines.join(" ").trim();
+          })
+          .filter(group => group !== "");
+        result = paragraphGroups.join("\n\n");
+        break;
+      }
+      case "remove":
+        result = lines.join("");
+        break;
+      case "commas":
+        result = lines.join(", ");
+        break;
+      case "custom":
+        result = lines.join(document.getElementById("customSeparator").value);
+        break;
+      case "keep":
+      default:
+        result = lines.join("\n");
+    }
+
+    return {
+      result,
+      originalLineCount: originalLines.length,
+      resultLineCount: result ? result.split("\n").length : 0,
+      removedCharacters: Math.max(0, text.length - result.length)
+    };
+  }
+
+  function update() {
+    const data = cleanText(input.value);
+    output.value = data.result;
+    document.getElementById("beforeLines").textContent = data.originalLineCount;
+    document.getElementById("afterLines").textContent = data.resultLineCount;
+    document.getElementById("removedChars").textContent = data.removedCharacters;
+    status.textContent = input.value ? "Text cleanup completed." : "";
+  }
+
+  document.querySelectorAll("#modeButtons button").forEach(button => {
+    button.addEventListener("click", () => {
+      mode = button.dataset.mode;
+      document.querySelectorAll("#modeButtons button").forEach(item => item.classList.remove("active"));
+      button.classList.add("active");
+      customField.hidden = mode !== "custom";
+      update();
+    });
+  });
+
+  document.getElementById("cleanBtn").addEventListener("click", update);
+  input.addEventListener("input", update);
+  Object.values(options).forEach(option => option.addEventListener("change", update));
+  document.getElementById("customSeparator").addEventListener("input", update);
+
+  document.getElementById("sampleBtn").addEventListener("click", () => {
+    input.value = "This is a sample text copied\nfrom a PDF document.\nIt has broken lines\nin the middle of sentences.\n\nThis is a second paragraph.\nIt should remain separate.";
+    mode = "paragraphs";
+    document.querySelectorAll("#modeButtons button").forEach(button => {
+      button.classList.toggle("active", button.dataset.mode === mode);
+    });
+    customField.hidden = true;
+    update();
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    input.value = "";
+    output.value = "";
+    document.getElementById("beforeLines").textContent = "0";
+    document.getElementById("afterLines").textContent = "0";
+    document.getElementById("removedChars").textContent = "0";
+    status.textContent = "Text cleared.";
+    input.focus();
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", async () => {
+    if (!output.value) {
+      status.textContent = "Enter some text first.";
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(output.value);
+      status.textContent = "Cleaned text copied.";
+    } catch {
+      output.select();
+      status.textContent = "Select the result and copy it manually.";
+    }
+  });
+
+  document.getElementById("downloadBtn").addEventListener("click", () => {
+    if (!output.value) {
+      status.textContent = "Enter some text first.";
+      return;
+    }
+    const blob = new Blob(["\uFEFF" + output.value], {type:"text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "cleaned-text.txt";
+    link.click();
+    URL.revokeObjectURL(url);
+    status.textContent = "TXT download started.";
+  });
+
+  document.getElementById("useBtn").addEventListener("click", () => {
+    if (!output.value) {
+      status.textContent = "No cleaned result available.";
+      return;
+    }
+    input.value = output.value;
+    update();
+    status.textContent = "Result moved into the input box.";
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
