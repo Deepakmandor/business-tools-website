@@ -1,0 +1,365 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XML Formatter & Validator - BusinessTools</title>
+<meta name="description" content="Format, beautify and validate XML code online. Find XML syntax errors and download formatted XML files.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#252525;font-family:Arial,sans-serif}
+.container{max-width:950px;margin:35px auto;padding:20px}
+.header{text-align:center;margin-bottom:28px}
+.header h1{font-size:30px;margin:0 0 10px}
+.header p{color:#666;margin:0}
+.panel{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:24px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 16px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:8px}
+textarea{width:100%;min-height:290px;padding:14px;border:1px solid #ccc;border-radius:8px;font-size:14px;line-height:1.6;resize:vertical;font-family:Consolas,monospace;tab-size:2}
+select{padding:10px;border:1px solid #ccc;border-radius:7px;background:#fff;font-size:14px}
+.controls{display:flex;gap:15px;align-items:center;flex-wrap:wrap}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button{border:0;border-radius:7px;padding:11px 17px;background:#424242;color:#fff;cursor:pointer;font-size:14px}
+button.primary{background:#ad7254}
+button.secondary{background:#eee;color:#333}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{font-size:14px;margin-top:13px;white-space:pre-wrap;line-height:1.6}
+.success{color:#18794e}
+.error{color:#b42318}
+.note{font-size:13px;color:#777;line-height:1.6}
+.result-label{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hidden{display:none}
+@media(max-width:600px){
+.container{margin:12px auto;padding:12px}
+.panel{padding:16px}
+.header h1{font-size:25px}
+textarea{min-height:230px}
+}
+</style>
+</head>
+<body>
+<main class="container">
+
+<header class="header">
+<h1>XML Formatter & Validator</h1>
+<p>Format, beautify and validate XML code online.</p>
+</header>
+
+<section class="panel">
+<h2>1. Enter XML Code</h2>
+
+<label for="xmlInput">XML Input</label>
+<textarea id="xmlInput" spellcheck="false" placeholder="Paste your XML code here..."></textarea>
+
+<div class="controls" style="margin-top:15px">
+<label for="indent" style="margin:0">Indentation:</label>
+<select id="indent">
+<option value="2">2 Spaces</option>
+<option value="4" selected>4 Spaces</option>
+<option value="tab">Tab</option>
+</select>
+</div>
+
+<div class="actions">
+<button class="primary" id="formatBtn">Format XML</button>
+<button id="validateBtn">Validate XML</button>
+<button class="secondary" id="minifyBtn">Minify XML</button>
+<button class="secondary" id="clearBtn">Clear</button>
+</div>
+
+<div id="inputStatus" class="status"></div>
+</section>
+
+<section class="panel hidden" id="outputPanel">
+<div class="result-label">
+<h2 style="margin:0">2. Result</h2>
+<span id="resultType" class="note"></span>
+</div>
+
+<label for="xmlOutput" style="margin-top:18px">Formatted XML Output</label>
+<textarea id="xmlOutput" spellcheck="false" readonly></textarea>
+
+<div class="actions">
+<button class="primary" id="copyBtn">Copy XML</button>
+<button class="secondary" id="downloadBtn">Download XML</button>
+</div>
+
+<div id="outputStatus" class="status"></div>
+</section>
+
+<p class="note">
+XML is processed locally in your browser. Your code is not uploaded to a server.
+</p>
+
+</main>
+
+<script>
+const xmlInput=document.getElementById("xmlInput");
+const xmlOutput=document.getElementById("xmlOutput");
+const outputPanel=document.getElementById("outputPanel");
+const inputStatus=document.getElementById("inputStatus");
+
+function setStatus(element,message,type=""){
+  element.textContent=message;
+  element.className="status "+type;
+}
+
+function getIndent(){
+  const value=document.getElementById("indent").value;
+  return value==="tab" ? "\t" : " ".repeat(Number(value));
+}
+
+function parseXML(source){
+  const parser=new DOMParser();
+  const doc=parser.parseFromString(source,"application/xml");
+
+  const errors=doc.getElementsByTagName("parsererror");
+
+  if(errors.length){
+    throw new Error(
+      errors[0].textContent.trim() || "Invalid XML syntax."
+    );
+  }
+
+  if(!doc.documentElement){
+    throw new Error("No XML root element found.");
+  }
+
+  return doc;
+}
+
+function escapeText(value){
+  return value
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;");
+}
+
+function escapeAttribute(value){
+  return value
+    .replace(/&/g,"&amp;")
+    .replace(/"/g,"&quot;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;");
+}
+
+function serializeNode(node,level,indent){
+  const pad=indent.repeat(level);
+
+  switch(node.nodeType){
+
+    case Node.ELEMENT_NODE:{
+      const tag=node.nodeName;
+
+      const attributes=Array.from(node.attributes)
+        .map(attr=>" "+attr.name+'="'+escapeAttribute(attr.value)+'"')
+        .join("");
+
+      const children=Array.from(node.childNodes);
+
+      if(children.length===0){
+        return pad+"<"+tag+attributes+"/>";
+      }
+
+      const onlyText=children.every(child=>
+        child.nodeType===Node.TEXT_NODE ||
+        child.nodeType===Node.CDATA_SECTION_NODE
+      );
+
+      if(onlyText){
+        const content=children.map(child=>{
+          if(child.nodeType===Node.CDATA_SECTION_NODE){
+            return "<![CDATA["+child.nodeValue+"]]>";
+          }
+          return escapeText(child.nodeValue);
+        }).join("");
+
+        if(content.trim()===""){
+          return pad+"<"+tag+attributes+"></"+tag+">";
+        }
+
+        return pad+"<"+tag+attributes+">"+content+"</"+tag+">";
+      }
+
+      const formattedChildren=children.map(child=>
+        serializeNode(child,level+1,indent)
+      ).filter(value=>value!=="");
+
+      return pad+"<"+tag+attributes+">\n"+
+        formattedChildren.join("\n")+"\n"+
+        pad+"</"+tag+">";
+    }
+
+    case Node.TEXT_NODE:{
+      if(!node.nodeValue.trim()) return "";
+      return pad+escapeText(node.nodeValue.trim());
+    }
+
+    case Node.CDATA_SECTION_NODE:
+      return pad+"<![CDATA["+node.nodeValue+"]]>";
+    
+    case Node.COMMENT_NODE:
+      return pad+"<!--"+node.nodeValue+"-->";
+
+    case Node.PROCESSING_INSTRUCTION_NODE:
+      return pad+"<?"+node.target+" "+node.data+"?>";
+
+    default:
+      return "";
+  }
+}
+
+function formatDocument(doc){
+  const indent=getIndent();
+  const output=[];
+
+  if(doc.doctype){
+    output.push("<!DOCTYPE "+doc.doctype.name+">");
+  }
+
+  Array.from(doc.childNodes).forEach(node=>{
+    if(node.nodeType===Node.DOCUMENT_TYPE_NODE) return;
+
+    const result=serializeNode(node,0,indent);
+    if(result) output.push(result);
+  });
+
+  return output.join("\n");
+}
+
+function showResult(value,type,message){
+  xmlOutput.value=value;
+  outputPanel.classList.remove("hidden");
+  document.getElementById("resultType").textContent=type;
+  setStatus(
+    document.getElementById("outputStatus"),
+    message,
+    "success"
+  );
+}
+
+document.getElementById("formatBtn").addEventListener("click",()=>{
+  const source=xmlInput.value.trim();
+
+  if(!source){
+    outputPanel.classList.add("hidden");
+    setStatus(inputStatus,"Please enter XML code.","error");
+    return;
+  }
+
+  try{
+    const doc=parseXML(source);
+    const formatted=formatDocument(doc);
+
+    showResult(
+      formatted,
+      "Formatted XML",
+      "XML formatted successfully. No syntax errors found."
+    );
+
+    setStatus(inputStatus,"XML is valid.","success");
+
+  }catch(error){
+    outputPanel.classList.add("hidden");
+    setStatus(inputStatus,"XML Error: "+error.message,"error");
+  }
+});
+
+document.getElementById("validateBtn").addEventListener("click",()=>{
+  const source=xmlInput.value.trim();
+
+  if(!source){
+    outputPanel.classList.add("hidden");
+    setStatus(inputStatus,"Please enter XML code.","error");
+    return;
+  }
+
+  try{
+    parseXML(source);
+
+    outputPanel.classList.add("hidden");
+    setStatus(inputStatus,"Valid XML! No syntax errors found.","success");
+
+  }catch(error){
+    outputPanel.classList.add("hidden");
+    setStatus(inputStatus,"Invalid XML: "+error.message,"error");
+  }
+});
+
+document.getElementById("minifyBtn").addEventListener("click",()=>{
+  const source=xmlInput.value.trim();
+
+  if(!source){
+    outputPanel.classList.add("hidden");
+    setStatus(inputStatus,"Please enter XML code.","error");
+    return;
+  }
+
+  try{
+    const doc=parseXML(source);
+    const minified=new XMLSerializer().serializeToString(doc);
+
+    showResult(
+      minified,
+      "Minified XML",
+      "XML minified successfully."
+    );
+
+    setStatus(inputStatus,"XML is valid.","success");
+
+  }catch(error){
+    outputPanel.classList.add("hidden");
+    setStatus(inputStatus,"XML Error: "+error.message,"error");
+  }
+});
+
+document.getElementById("clearBtn").addEventListener("click",()=>{
+  xmlInput.value="";
+  xmlOutput.value="";
+  outputPanel.classList.add("hidden");
+  setStatus(inputStatus,"");
+});
+
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const value=xmlOutput.value;
+
+  try{
+    await navigator.clipboard.writeText(value);
+    setStatus(
+      document.getElementById("outputStatus"),
+      "XML copied to clipboard.",
+      "success"
+    );
+  }catch(error){
+    xmlOutput.select();
+    const copied=document.execCommand("copy");
+
+    setStatus(
+      document.getElementById("outputStatus"),
+      copied?"XML copied to clipboard.":"Copy failed. Please copy manually.",
+      copied?"success":"error"
+    );
+  }
+});
+
+document.getElementById("downloadBtn").addEventListener("click",()=>{
+  const value=xmlOutput.value;
+  if(!value) return;
+
+  const blob=new Blob([value],{
+    type:"application/xml;charset=utf-8"
+  });
+
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+
+  link.href=url;
+  link.download="formatted.xml";
+  link.click();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+</script>
+</body>
+</html>
