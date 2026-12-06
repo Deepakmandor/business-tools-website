@@ -1,0 +1,608 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Free XML to JSON Converter. Convert XML files and text into formatted JSON instantly in your browser.">
+  <title>XML to JSON Converter - BusinessTools</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #f5f5f5;
+      color: #333;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 30px auto;
+      padding: 28px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.06);
+    }
+
+    h1 { margin-top: 0; color: #424242; }
+    h2 { color: #424242; font-size: 19px; }
+    p { color: #666; line-height: 1.6; }
+
+    label {
+      display: block;
+      margin: 18px 0 8px;
+      font-weight: bold;
+    }
+
+    textarea, input[type="file"] {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      font-size: 14px;
+    }
+
+    textarea {
+      min-height: 240px;
+      resize: vertical;
+      font-family: Consolas, monospace;
+      line-height: 1.5;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #ad7254;
+    }
+
+    .section {
+      margin-top: 24px;
+      padding: 20px;
+      background: #fafafa;
+      border: 1px solid #eee;
+      border-radius: 9px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 15px;
+    }
+
+    .checkbox-row input {
+      accent-color: #ad7254;
+    }
+
+    .checkbox-row label {
+      margin: 0;
+      font-weight: normal;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 7px;
+      background: #ad7254;
+      color: #fff;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover { opacity: .9; }
+    button.secondary { background: #424242; }
+
+    button.light {
+      background: #e8e8e8;
+      color: #333;
+    }
+
+    .status {
+      display: none;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    .success {
+      display: block;
+      background: #e8f5e9;
+      color: #246b2b;
+    }
+
+    .error {
+      display: block;
+      background: #ffebee;
+      color: #b71c1c;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .stat {
+      padding: 15px;
+      background: #f5f5f5;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .stat strong {
+      display: block;
+      color: #ad7254;
+      font-size: 20px;
+      margin-bottom: 5px;
+    }
+
+    .stat span {
+      color: #666;
+      font-size: 13px;
+    }
+
+    .note {
+      margin-top: 22px;
+      padding: 14px;
+      background: #fff8f3;
+      border-left: 4px solid #ad7254;
+      border-radius: 5px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .hidden { display: none; }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .container { margin: 10px auto; padding: 18px; }
+      .stats { grid-template-columns: 1fr; }
+      button { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <h1>XML to JSON Converter</h1>
+
+    <p>
+      Convert XML files and XML text into structured,
+      formatted JSON. Upload an XML file or paste your
+      XML data directly.
+    </p>
+
+    <section class="section">
+      <h2>Input XML Data</h2>
+
+      <label for="xmlFile">Upload XML File (Optional)</label>
+      <input type="file" id="xmlFile" accept=".xml,text/xml,application/xml">
+
+      <label for="xmlInput">Or Paste XML Data</label>
+      <textarea
+        id="xmlInput"
+        placeholder="<root>&#10;  <name>John</name>&#10;  <age>25</age>&#10;</root>"
+        spellcheck="false"
+      ></textarea>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="includeAttributes" checked>
+        <label for="includeAttributes">Include XML attributes in JSON</label>
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="includeText" checked>
+        <label for="includeText">Include text content in JSON</label>
+      </div>
+
+      <div class="buttons">
+        <button id="convertBtn" type="button">Convert to JSON</button>
+        <button id="clearBtn" type="button" class="light">Clear</button>
+      </div>
+
+      <div id="inputStatus" class="status" role="status"></div>
+    </section>
+
+    <section id="resultPanel" class="section hidden">
+      <h2>JSON Output</h2>
+
+      <textarea id="jsonOutput" readonly spellcheck="false"></textarea>
+
+      <div class="stats">
+        <div class="stat">
+          <strong id="elementCount">0</strong>
+          <span>XML Elements</span>
+        </div>
+
+        <div class="stat">
+          <strong id="outputSize">0 KB</strong>
+          <span>JSON Output Size</span>
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button id="copyBtn" type="button">Copy JSON</button>
+        <button id="downloadBtn" type="button" class="secondary">
+          Download JSON
+        </button>
+      </div>
+
+      <div id="outputStatus" class="status" role="status"></div>
+    </section>
+
+    <div class="note">
+      <strong>Note:</strong> Repeated XML elements are converted
+      into JSON arrays. XML attributes use the @ prefix and
+      mixed text content uses the #text key. XML namespaces are
+      represented using their original qualified element names.
+      All processing happens locally in your browser.
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const xmlFile = document.getElementById("xmlFile");
+      const xmlInput = document.getElementById("xmlInput");
+      const jsonOutput = document.getElementById("jsonOutput");
+
+      const includeAttributes =
+        document.getElementById("includeAttributes");
+
+      const includeText =
+        document.getElementById("includeText");
+
+      const convertBtn = document.getElementById("convertBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const copyBtn = document.getElementById("copyBtn");
+      const downloadBtn = document.getElementById("downloadBtn");
+
+      const resultPanel = document.getElementById("resultPanel");
+      const inputStatus = document.getElementById("inputStatus");
+      const outputStatus = document.getElementById("outputStatus");
+
+      let currentJSON = "";
+
+      function showStatus(element, message, type) {
+        element.textContent = message;
+        element.className = "status " + type;
+      }
+
+      function clearStatus(element) {
+        element.textContent = "";
+        element.className = "status";
+      }
+
+      function parseXML(source) {
+        const parser = new DOMParser();
+        const documentXML = parser.parseFromString(
+          source,
+          "application/xml"
+        );
+
+        const errors = documentXML.getElementsByTagName("parsererror");
+
+        if (errors.length > 0) {
+          throw new Error(
+            "Invalid XML. Please check your XML tags, attributes and closing tags."
+          );
+        }
+
+        const root = documentXML.documentElement;
+
+        if (!root || root.nodeName === "parsererror") {
+          throw new Error("No valid XML root element found.");
+        }
+
+        return root;
+      }
+
+      function countElements(element) {
+        let count = 1;
+
+        for (const child of element.children) {
+          count += countElements(child);
+        }
+
+        return count;
+      }
+
+      function groupChildren(children) {
+        const groups = {};
+
+        Array.from(children).forEach(function (child) {
+          const name = child.nodeName;
+
+          if (!groups[name]) {
+            groups[name] = [];
+          }
+
+          groups[name].push(child);
+        });
+
+        return groups;
+      }
+
+      function convertElement(element) {
+        const output = {};
+
+        // Convert XML attributes.
+        if (includeAttributes.checked && element.attributes.length > 0) {
+          Array.from(element.attributes).forEach(function (attribute) {
+            output["@" + attribute.name] = attribute.value;
+          });
+        }
+
+        // Group child elements to identify repeated elements.
+        const groups = groupChildren(element.children);
+        const groupNames = Object.keys(groups);
+
+        groupNames.forEach(function (name) {
+          const elements = groups[name];
+
+          const values = elements.map(function (child) {
+            return convertElement(child);
+          });
+
+          output[name] = values.length === 1
+            ? values[0]
+            : values;
+        });
+
+        // Preserve direct text content.
+        if (includeText.checked) {
+          const textParts = Array.from(element.childNodes)
+            .filter(function (node) {
+              return node.nodeType === Node.TEXT_NODE ||
+                node.nodeType === Node.CDATA_SECTION_NODE;
+            })
+            .map(function (node) {
+              return node.nodeValue || "";
+            });
+
+          const text = textParts.join("").trim();
+
+          if (text !== "") {
+            if (groupNames.length === 0 &&
+                Object.keys(output).length === 0) {
+              return text;
+            }
+
+            output["#text"] = text;
+          }
+        }
+
+        // Empty elements become empty strings.
+        if (Object.keys(output).length === 0) {
+          return "";
+        }
+
+        return output;
+      }
+
+      function convertXML(source) {
+        if (!source.trim()) {
+          throw new Error("Please enter or upload XML data.");
+        }
+
+        const root = parseXML(source);
+        const converted = {};
+
+        converted[root.nodeName] = convertElement(root);
+
+        return {
+          json: JSON.stringify(converted, null, 2),
+          elements: countElements(root)
+        };
+      }
+
+      xmlFile.addEventListener("change", function () {
+        clearStatus(inputStatus);
+        clearStatus(outputStatus);
+
+        const file = xmlFile.files[0];
+
+        if (!file) return;
+
+        if (!file.name.toLowerCase().endsWith(".xml")) {
+          xmlFile.value = "";
+
+          showStatus(
+            inputStatus,
+            "Please select an XML file.",
+            "error"
+          );
+          return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function (event) {
+          xmlInput.value = String(event.target.result || "");
+
+          currentJSON = "";
+          resultPanel.classList.add("hidden");
+
+          showStatus(
+            inputStatus,
+            "XML file loaded. Click Convert to JSON.",
+            "success"
+          );
+        };
+
+        reader.onerror = function () {
+          showStatus(
+            inputStatus,
+            "Unable to read the selected XML file.",
+            "error"
+          );
+        };
+
+        reader.readAsText(file);
+      });
+
+      convertBtn.addEventListener("click", function () {
+        clearStatus(inputStatus);
+        clearStatus(outputStatus);
+
+        try {
+          const result = convertXML(xmlInput.value);
+
+          currentJSON = result.json;
+          jsonOutput.value = currentJSON;
+
+          document.getElementById("elementCount").textContent =
+            result.elements;
+
+          document.getElementById("outputSize").textContent =
+            (new Blob([currentJSON]).size / 1024).toFixed(2) + " KB";
+
+          resultPanel.classList.remove("hidden");
+
+          showStatus(
+            inputStatus,
+            "XML converted to JSON successfully.",
+            "success"
+          );
+
+        } catch (error) {
+          console.error("XML to JSON Error:", error);
+
+          currentJSON = "";
+          resultPanel.classList.add("hidden");
+
+          showStatus(
+            inputStatus,
+            error.message || "Unable to convert XML data.",
+            "error"
+          );
+        }
+      });
+
+      copyBtn.addEventListener("click", async function () {
+        if (!currentJSON) {
+          showStatus(outputStatus, "No JSON output to copy.", "error");
+          return;
+        }
+
+        try {
+          await navigator.clipboard.writeText(currentJSON);
+
+          showStatus(
+            outputStatus,
+            "JSON copied successfully.",
+            "success"
+          );
+
+        } catch (error) {
+          jsonOutput.focus();
+          jsonOutput.select();
+
+          try {
+            const copied = document.execCommand("copy");
+
+            if (!copied) {
+              throw new Error("Copy command unsuccessful.");
+            }
+
+            showStatus(
+              outputStatus,
+              "JSON copied successfully.",
+              "success"
+            );
+
+          } catch (fallbackError) {
+            showStatus(
+              outputStatus,
+              "Copy failed. Please select and copy manually.",
+              "error"
+            );
+          }
+        }
+      });
+
+      downloadBtn.addEventListener("click", function () {
+        if (!currentJSON) {
+          showStatus(
+            outputStatus,
+            "No JSON output to download.",
+            "error"
+          );
+          return;
+        }
+
+        try {
+          const blob = new Blob(
+            [currentJSON],
+            { type: "application/json;charset=utf-8" }
+          );
+
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+
+          link.href = url;
+          link.download = "converted-data.json";
+
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 1000);
+
+          showStatus(
+            outputStatus,
+            "JSON download started.",
+            "success"
+          );
+
+        } catch (error) {
+          console.error("Download Error:", error);
+
+          showStatus(
+            outputStatus,
+            "Unable to download JSON file.",
+            "error"
+          );
+        }
+      });
+
+      clearBtn.addEventListener("click", function () {
+        xmlInput.value = "";
+        xmlFile.value = "";
+
+        includeAttributes.checked = true;
+        includeText.checked = true;
+
+        currentJSON = "";
+        jsonOutput.value = "";
+
+        resultPanel.classList.add("hidden");
+
+        document.getElementById("elementCount").textContent = "0";
+        document.getElementById("outputSize").textContent = "0 KB";
+
+        clearStatus(inputStatus);
+        clearStatus(outputStatus);
+
+        xmlInput.focus();
+      });
+
+    })();
+  </script>
+</body>
+</html>
