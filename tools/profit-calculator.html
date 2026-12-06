@@ -199,7 +199,7 @@
         </div>
 
         <div class="result-card">
-          <div class="result-label">Gross Profit</div>
+          <div class="result-label">Gross Profit / Loss</div>
           <div class="result-value" id="grossProfit">₹2,50,000.00</div>
         </div>
 
@@ -299,9 +299,12 @@
 
       const values = inputs.map(input => Number(input.value));
 
-      if (inputs.some(input => input.value.trim() === "") ||
-          values.some(value => !Number.isFinite(value) || value < 0)) {
-        error.textContent = "Please enter valid non-negative amounts in all fields.";
+      if (
+        inputs.some(input => input.value.trim() === "") ||
+        values.some(value => !Number.isFinite(value) || value < 0)
+      ) {
+        error.textContent =
+          "Please enter valid non-negative amounts in all fields.";
         latestResults = null;
         return;
       }
@@ -314,13 +317,6 @@
         otherIncome
       ] = values;
 
-      if (costOfGoods > revenue) {
-        error.textContent =
-          "Cost of Goods Sold cannot be greater than total revenue.";
-        latestResults = null;
-        return;
-      }
-
       error.textContent = "";
 
       const grossProfit = revenue - costOfGoods;
@@ -332,10 +328,10 @@
         grossProfit - operatingExpenses - otherExpenses + otherIncome;
 
       const grossMargin =
-        revenue > 0 ? (grossProfit / revenue) * 100 : 0;
+        revenue > 0 ? (grossProfit / revenue) * 100 : null;
 
       const netMargin =
-        revenue > 0 ? (netProfit / revenue) * 100 : 0;
+        revenue > 0 ? (netProfit / revenue) * 100 : null;
 
       latestResults = {
         revenue,
@@ -360,13 +356,16 @@
         formatCurrency(grossProfit);
 
       document.getElementById("grossMargin").textContent =
-        formatPercentage(grossMargin);
+        grossMargin === null ? "N/A" : formatPercentage(grossMargin);
 
       document.getElementById("netProfit").textContent =
         formatCurrency(netProfit);
 
       document.getElementById("netMargin").textContent =
-        formatPercentage(netMargin);
+        netMargin === null ? "N/A" : formatPercentage(netMargin);
+
+      document.getElementById("grossProfit").style.color =
+        grossProfit < 0 ? "#c0392b" : "#424242";
 
       document.getElementById("netProfit").style.color =
         netProfit < 0 ? "#c0392b" : "#424242";
@@ -398,10 +397,12 @@
         "Other Expenses: " + formatCurrency(r.otherExpenses) + "\n" +
         "Other Income: " + formatCurrency(r.otherIncome) + "\n" +
         "Total Expenses: " + formatCurrency(r.totalExpenses) + "\n" +
-        "Gross Profit: " + formatCurrency(r.grossProfit) + "\n" +
-        "Gross Profit Margin: " + formatPercentage(r.grossMargin) + "\n" +
+        "Gross Profit / Loss: " + formatCurrency(r.grossProfit) + "\n" +
+        "Gross Profit Margin: " +
+          (r.grossMargin === null ? "N/A" : formatPercentage(r.grossMargin)) + "\n" +
         "Net Profit / Loss: " + formatCurrency(r.netProfit) + "\n" +
-        "Net Profit Margin: " + formatPercentage(r.netMargin);
+        "Net Profit Margin: " +
+          (r.netMargin === null ? "N/A" : formatPercentage(r.netMargin));
 
       try {
         await navigator.clipboard.writeText(text);
@@ -429,10 +430,10 @@
         ["Other Expenses", r.otherExpenses.toFixed(2)],
         ["Other Income", r.otherIncome.toFixed(2)],
         ["Total Expenses", r.totalExpenses.toFixed(2)],
-        ["Gross Profit", r.grossProfit.toFixed(2)],
-        ["Gross Profit Margin", formatPercentage(r.grossMargin)],
+        ["Gross Profit / Loss", r.grossProfit.toFixed(2)],
+        ["Gross Profit Margin", r.grossMargin === null ? "N/A" : formatPercentage(r.grossMargin)],
         ["Net Profit / Loss", r.netProfit.toFixed(2)],
-        ["Net Profit Margin", formatPercentage(r.netMargin)]
+        ["Net Profit Margin", r.netMargin === null ? "N/A" : formatPercentage(r.netMargin)]
       ];
 
       const csv = rows.map(row =>
