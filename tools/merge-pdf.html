@@ -1,0 +1,393 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Merge multiple PDF files into one PDF online for free. Combine documents, arrange their order and download the merged PDF.">
+  <title>Merge PDF - BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+
+  <style>
+    .merge-wrap{max-width:950px;margin:40px auto;padding:24px;background:#fff;border:1px solid #e5e5e5;border-radius:14px}
+    .merge-wrap h1{text-align:center;margin-bottom:8px}
+    .merge-sub{text-align:center;color:#666;margin-bottom:26px}
+    .merge-label{display:block;font-weight:600;margin:17px 0 8px}
+    .merge-upload{border:2px dashed #bbb;border-radius:12px;padding:30px 15px;text-align:center;background:#fafafa;cursor:pointer}
+    .merge-upload:hover{border-color:#777}
+    .merge-upload strong{display:block;margin-bottom:7px}
+    .merge-upload p{font-size:13px;color:#777;margin:0}
+    .merge-upload input{display:none}
+    .merge-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+    .merge-actions button{border:0;border-radius:7px;padding:12px 17px;cursor:pointer;font-weight:600;background:#eee;color:#333}
+    .merge-actions button.primary{background:#424242;color:#fff}
+    .merge-actions button:disabled{opacity:.5;cursor:not-allowed}
+    .merge-list{margin-top:20px}
+    .merge-item{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #e5e5e5;border-radius:9px;margin-top:9px}
+    .merge-icon{width:45px;height:48px;display:flex;align-items:center;justify-content:center;background:#f2f2f2;border-radius:7px;font-size:23px;flex-shrink:0}
+    .merge-info{flex:1;min-width:0}
+    .merge-info strong{display:block;font-size:14px;overflow-wrap:anywhere}
+    .merge-info span{font-size:12px;color:#777}
+    .merge-controls{display:flex;gap:5px;flex-shrink:0}
+    .merge-controls button{border:0;background:#eee;border-radius:5px;padding:8px;cursor:pointer}
+    .merge-status{font-size:13px;color:#557b48;margin-top:14px;min-height:20px;line-height:1.5}
+    .merge-error{color:#b42318}
+    .merge-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+    .merge-stat{border:1px solid #e5e5e5;border-radius:9px;padding:15px}
+    .merge-stat span{display:block;font-size:13px;color:#777;margin-bottom:7px}
+    .merge-stat strong{font-size:22px;color:#424242}
+    .merge-note{font-size:13px;color:#777;line-height:1.5;margin-top:18px}
+    @media(max-width:600px){
+      .merge-wrap{margin:20px 10px;padding:16px}
+      .merge-item{gap:7px}
+      .merge-icon{width:37px;height:42px;font-size:19px}
+      .merge-controls button{padding:7px 6px}
+    }
+  </style>
+</head>
+<body>
+
+<main class="merge-wrap">
+  <h1>Merge PDF</h1>
+  <p class="merge-sub">Combine multiple PDF files into one document in seconds.</p>
+
+  <label class="merge-label">Select PDF Files</label>
+
+  <label class="merge-upload" for="pdfFiles">
+    <strong>Click to upload PDF files</strong>
+    <p>Select multiple PDF documents from your device.</p>
+    <p>Maximum 20 files, 25 MB per file</p>
+    <input type="file" id="pdfFiles" accept=".pdf,application/pdf" multiple>
+  </label>
+
+  <div class="merge-actions">
+    <button type="button" id="addMoreBtn">Add More PDFs</button>
+    <button type="button" id="clearBtn">Remove All</button>
+  </div>
+
+  <div class="merge-stats">
+    <div class="merge-stat">
+      <span>Selected PDF Files</span>
+      <strong id="fileCount">0</strong>
+    </div>
+    <div class="merge-stat">
+      <span>Total File Size</span>
+      <strong id="totalSize">0 MB</strong>
+    </div>
+  </div>
+
+  <label class="merge-label">PDF Merge Order</label>
+  <p style="font-size:13px;color:#777;margin-top:0">
+    Use the Up and Down buttons to arrange the order of your documents.
+  </p>
+
+  <div class="merge-list" id="pdfList">
+    <p style="color:#888;font-size:14px">No PDF files selected yet.</p>
+  </div>
+
+  <div class="merge-actions">
+    <button type="button" class="primary" id="mergeBtn" disabled>Merge PDF Files</button>
+    <button type="button" id="downloadBtn" disabled>Download Merged PDF</button>
+  </div>
+
+  <div class="merge-status" id="status" aria-live="polite"></div>
+
+  <p class="merge-note">
+    Privacy: PDF processing happens in your browser. Your documents are not uploaded to our server.
+    Password-protected or encrypted PDFs may not be supported. The original PDF files are not modified.
+    Large files may require significant device memory.
+  </p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+
+<script>
+(() => {
+  const fileInput = document.getElementById("pdfFiles");
+  const pdfList = document.getElementById("pdfList");
+  const mergeBtn = document.getElementById("mergeBtn");
+  const downloadBtn = document.getElementById("downloadBtn");
+  const status = document.getElementById("status");
+
+  const MAX_FILES = 20;
+  const MAX_SIZE = 25 * 1024 * 1024;
+
+  let files = [];
+  let mergedPdfBytes = null;
+  let isProcessing = false;
+
+  function showStatus(message, error = false) {
+    status.textContent = message;
+    status.classList.toggle("merge-error", error);
+  }
+
+  function formatSize(bytes) {
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function invalidateMergedPdf() {
+    mergedPdfBytes = null;
+    downloadBtn.disabled = true;
+  }
+
+  function updateStats() {
+    const total = files.reduce((sum, item) => sum + item.file.size, 0);
+
+    document.getElementById("fileCount").textContent = files.length;
+    document.getElementById("totalSize").textContent = formatSize(total);
+  }
+
+  function renderFiles() {
+    pdfList.innerHTML = "";
+
+    if (!files.length) {
+      pdfList.innerHTML =
+        '<p style="color:#888;font-size:14px">No PDF files selected yet.</p>';
+      mergeBtn.disabled = true;
+      updateStats();
+      return;
+    }
+
+    files.forEach((item, index) => {
+      const row = document.createElement("div");
+      row.className = "merge-item";
+
+      const icon = document.createElement("div");
+      icon.className = "merge-icon";
+      icon.textContent = "📄";
+
+      const info = document.createElement("div");
+      info.className = "merge-info";
+
+      const name = document.createElement("strong");
+      name.textContent = (index + 1) + ". " + item.file.name;
+
+      const details = document.createElement("span");
+      details.textContent = formatSize(item.file.size);
+
+      info.appendChild(name);
+      info.appendChild(details);
+
+      const controls = document.createElement("div");
+      controls.className = "merge-controls";
+
+      const up = document.createElement("button");
+      up.type = "button";
+      up.textContent = "↑";
+      up.title = "Move up";
+      up.disabled = index === 0;
+      up.addEventListener("click", () => moveFile(index, -1));
+
+      const down = document.createElement("button");
+      down.type = "button";
+      down.textContent = "↓";
+      down.title = "Move down";
+      down.disabled = index === files.length - 1;
+      down.addEventListener("click", () => moveFile(index, 1));
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "✕";
+      remove.title = "Remove PDF";
+      remove.addEventListener("click", () => removeFile(index));
+
+      controls.appendChild(up);
+      controls.appendChild(down);
+      controls.appendChild(remove);
+
+      row.appendChild(icon);
+      row.appendChild(info);
+      row.appendChild(controls);
+
+      pdfList.appendChild(row);
+    });
+
+    mergeBtn.disabled = files.length < 2 || isProcessing;
+    updateStats();
+  }
+
+  function moveFile(index, direction) {
+    const newIndex = index + direction;
+
+    if (newIndex < 0 || newIndex >= files.length) return;
+
+    [files[index], files[newIndex]] = [files[newIndex], files[index]];
+
+    invalidateMergedPdf();
+    renderFiles();
+    showStatus("PDF order updated.");
+  }
+
+  function removeFile(index) {
+    files.splice(index, 1);
+    invalidateMergedPdf();
+    renderFiles();
+    showStatus("PDF removed from the list.");
+  }
+
+  async function addFiles(fileList) {
+    const selected = Array.from(fileList);
+    if (!selected.length) return;
+
+    const errors = [];
+    let added = 0;
+
+    for (const file of selected) {
+      if (files.length >= MAX_FILES) {
+        errors.push("Maximum 20 PDF files allowed.");
+        break;
+      }
+
+      const isPdf =
+        file.type === "application/pdf" ||
+        file.name.toLowerCase().endsWith(".pdf");
+
+      if (!isPdf) {
+        errors.push(file.name + ": Only PDF files are allowed.");
+        continue;
+      }
+
+      if (file.size === 0) {
+        errors.push(file.name + ": Empty file.");
+        continue;
+      }
+
+      if (file.size > MAX_SIZE) {
+        errors.push(file.name + ": File exceeds 25 MB.");
+        continue;
+      }
+
+      files.push({ file });
+      added++;
+    }
+
+    invalidateMergedPdf();
+    renderFiles();
+
+    if (errors.length) {
+      showStatus(
+        (added ? added + " file(s) added. " : "") + errors.join(" "),
+        true
+      );
+    } else {
+      showStatus(added + " PDF file(s) added successfully.");
+    }
+
+    fileInput.value = "";
+  }
+
+  fileInput.addEventListener("change", () => addFiles(fileInput.files));
+
+  document.getElementById("addMoreBtn").addEventListener("click", () => {
+    fileInput.click();
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    files = [];
+    invalidateMergedPdf();
+    renderFiles();
+    showStatus("All PDF files removed.");
+  });
+
+  async function mergePdfs() {
+    if (files.length < 2) {
+      showStatus("Please select at least two PDF files.", true);
+      return;
+    }
+
+    if (typeof PDFLib === "undefined") {
+      showStatus("PDF library could not load. Check your internet connection and refresh.", true);
+      return;
+    }
+
+    isProcessing = true;
+    mergeBtn.disabled = true;
+    downloadBtn.disabled = true;
+    showStatus("Starting PDF merge...");
+
+    try {
+      const { PDFDocument } = PDFLib;
+      const merged = await PDFDocument.create();
+
+      for (let i = 0; i < files.length; i++) {
+        showStatus(
+          "Processing PDF " + (i + 1) + " of " + files.length +
+          ": " + files[i].file.name
+        );
+
+        const bytes = await files[i].file.arrayBuffer();
+
+        const sourcePdf = await PDFDocument.load(bytes, {
+          ignoreEncryption: false
+        });
+
+        const pageIndices = sourcePdf.getPageIndices();
+
+        if (!pageIndices.length) {
+          throw new Error(files[i].file.name + " contains no pages.");
+        }
+
+        const copiedPages = await merged.copyPages(sourcePdf, pageIndices);
+
+        copiedPages.forEach(page => merged.addPage(page));
+      }
+
+      mergedPdfBytes = await merged.save();
+
+      downloadBtn.disabled = false;
+      showStatus(
+        "PDFs merged successfully. " + files.length +
+        " files combined into one document."
+      );
+
+    } catch (error) {
+      mergedPdfBytes = null;
+      downloadBtn.disabled = true;
+
+      let message = error.message || "Unknown error.";
+
+      if (/encrypt|password/i.test(message)) {
+        message = "A password-protected or encrypted PDF could not be processed.";
+      }
+
+      showStatus("Merge failed: " + message, true);
+
+    } finally {
+      isProcessing = false;
+      mergeBtn.disabled = files.length < 2;
+    }
+  }
+
+  mergeBtn.addEventListener("click", mergePdfs);
+
+  downloadBtn.addEventListener("click", () => {
+    if (!mergedPdfBytes) {
+      showStatus("Please merge the PDF files first.", true);
+      return;
+    }
+
+    const blob = new Blob([mergedPdfBytes], {
+      type: "application/pdf"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "business-tools-merged.pdf";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    showStatus("Merged PDF download started.");
+  });
+
+  renderFiles();
+})();
+</script>
+
+</body>
+</html>
