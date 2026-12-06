@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Date Difference Calculator - BusinessTools</title>
+  <meta name="description" content="Calculate the exact difference between two dates in years, months, days and total days with this free date calculator.">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 25px 15px;
+      background: #f5f5f5;
+      color: #303030;
+      font-family: Arial, sans-serif;
+    }
+    .container {
+      max-width: 720px;
+      margin: 25px auto;
+      padding: 30px;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 5px 25px rgba(0,0,0,.06);
+    }
+    h1 { margin-top: 0; font-size: 28px; }
+    .subtitle { color: #777; line-height: 1.6; }
+    .field { margin: 22px 0; }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 9px;
+    }
+    input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    button {
+      padding: 13px 20px;
+      border: 0;
+      border-radius: 8px;
+      background: #ad7254;
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { opacity: .9; }
+    .secondary { background: #424242; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .result {
+      display: none;
+      margin-top: 28px;
+      padding: 22px;
+      background: #f8f5f2;
+      border-radius: 12px;
+    }
+    .result h2 { margin-top: 0; font-size: 21px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .box {
+      padding: 18px 8px;
+      background: white;
+      border: 1px solid #eee;
+      border-radius: 9px;
+      text-align: center;
+    }
+    .box strong {
+      display: block;
+      color: #ad7254;
+      font-size: 28px;
+    }
+    .box span { color: #666; font-size: 13px; }
+    .detail {
+      padding: 13px 0;
+      border-top: 1px solid #e6ded8;
+      line-height: 1.5;
+    }
+    .error {
+      display: none;
+      margin-top: 15px;
+      color: #b3261e;
+      font-size: 14px;
+    }
+    @media(max-width: 480px) {
+      .container { padding: 22px 17px; }
+      .grid { gap: 7px; }
+      .box { padding: 15px 5px; }
+      .box strong { font-size: 23px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Date Difference Calculator</h1>
+    <p class="subtitle">
+      Find the exact time between two dates in years, months and days.
+      Also calculate total days and weeks.
+    </p>
+
+    <div class="field">
+      <label for="startDate">Start Date</label>
+      <input type="date" id="startDate">
+    </div>
+
+    <div class="field">
+      <label for="endDate">End Date</label>
+      <input type="date" id="endDate">
+    </div>
+
+    <div class="actions">
+      <button type="button" id="calculateBtn">Calculate Difference</button>
+      <button type="button" class="secondary" id="resetBtn">Reset</button>
+    </div>
+
+    <p class="error" id="error" role="alert"></p>
+
+    <section class="result" id="result" aria-live="polite">
+      <h2>Date Difference</h2>
+
+      <div class="grid">
+        <div class="box">
+          <strong id="years">0</strong>
+          <span>Years</span>
+        </div>
+        <div class="box">
+          <strong id="months">0</strong>
+          <span>Months</span>
+        </div>
+        <div class="box">
+          <strong id="days">0</strong>
+          <span>Days</span>
+        </div>
+      </div>
+
+      <div class="detail" id="totalDays"></div>
+      <div class="detail" id="totalWeeks"></div>
+      <div class="detail" id="dateRange"></div>
+    </section>
+  </main>
+
+  <script>
+    const startInput = document.getElementById("startDate");
+    const endInput = document.getElementById("endDate");
+    const result = document.getElementById("result");
+    const error = document.getElementById("error");
+
+    function utcDate(value) {
+      const [year, month, day] = value.split("-").map(Number);
+      return new Date(Date.UTC(year, month - 1, day));
+    }
+
+    function daysInMonth(year, monthIndex) {
+      return new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+    }
+
+    function addMonthsClamped(date, count) {
+      const first = new Date(Date.UTC(
+        date.getUTCFullYear(),
+        date.getUTCMonth() + count,
+        1
+      ));
+      const day = Math.min(
+        date.getUTCDate(),
+        daysInMonth(first.getUTCFullYear(), first.getUTCMonth())
+      );
+      return new Date(Date.UTC(
+        first.getUTCFullYear(),
+        first.getUTCMonth(),
+        day
+      ));
+    }
+
+    function formatDate(date) {
+      return date.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC"
+      });
+    }
+
+    function showError(message) {
+      error.textContent = message;
+      error.style.display = "block";
+    }
+
+    function calculate() {
+      error.style.display = "none";
+      result.style.display = "none";
+
+      if (!startInput.value || !endInput.value) {
+        showError("Please select both dates.");
+        return;
+      }
+
+      let start = utcDate(startInput.value);
+      let end = utcDate(endInput.value);
+
+      if (start > end) {
+        [start, end] = [end, start];
+      }
+
+      let years = end.getUTCFullYear() - start.getUTCFullYear();
+      let cursor = addMonthsClamped(start, years * 12);
+
+      if (cursor > end) {
+        years--;
+        cursor = addMonthsClamped(start, years * 12);
+      }
+
+      let months = 0;
+      while (months < 11) {
+        const next = addMonthsClamped(cursor, 1);
+        if (next > end) break;
+        cursor = next;
+        months++;
+      }
+
+      const days = Math.round((end - cursor) / 86400000);
+      const totalDays = Math.round((end - start) / 86400000);
+      const totalWeeks = Math.floor(totalDays / 7);
+      const remainingDays = totalDays % 7;
+
+      document.getElementById("years").textContent = years;
+      document.getElementById("months").textContent = months;
+      document.getElementById("days").textContent = days;
+
+      document.getElementById("totalDays").textContent =
+        "Total difference: " + totalDays.toLocaleString("en-IN") + " days";
+
+      document.getElementById("totalWeeks").textContent =
+        "Total weeks: " + totalWeeks.toLocaleString("en-IN") +
+        " weeks and " + remainingDays + " days";
+
+      document.getElementById("dateRange").textContent =
+        "Date range: " + formatDate(start) + " to " + formatDate(end);
+
+      result.style.display = "block";
+    }
+
+    document.getElementById("calculateBtn").addEventListener("click", calculate);
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      startInput.value = "";
+      endInput.value = "";
+      result.style.display = "none";
+      error.style.display = "none";
+    });
+  </script>
+</body>
+</html>
