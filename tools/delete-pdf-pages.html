@@ -1,0 +1,538 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Delete unwanted pages from PDF online. Select pages visually, preview the updated PDF and download it.">
+  <title>Delete PDF Pages - BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+
+  <style>
+    .delete-wrap{max-width:1000px;margin:35px auto;padding:22px;background:#fff;border:1px solid #e5e5e5;border-radius:14px}
+    .delete-wrap h1{text-align:center;margin-bottom:8px}
+    .delete-sub{text-align:center;color:#666;margin-bottom:25px}
+    .delete-label{display:block;font-weight:600;margin:18px 0 8px}
+    .delete-upload{display:block;border:2px dashed #bbb;border-radius:12px;padding:30px 15px;text-align:center;background:#fafafa;cursor:pointer}
+    .delete-upload:hover{border-color:#777}
+    .delete-upload strong{display:block;margin-bottom:7px}
+    .delete-upload span{font-size:13px;color:#777}
+    .delete-upload input{display:none}
+    .delete-file{padding:14px;border:1px solid #e5e5e5;border-radius:9px;margin-top:15px;overflow-wrap:anywhere}
+    .delete-file strong{display:block;margin-bottom:5px}
+    .delete-file span{font-size:13px;color:#777}
+    .delete-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+    .delete-stat{border:1px solid #e5e5e5;border-radius:9px;padding:15px}
+    .delete-stat span{display:block;font-size:13px;color:#777;margin-bottom:7px}
+    .delete-stat strong{font-size:22px;color:#424242}
+    .delete-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+    .delete-actions button{padding:11px 16px;border:0;border-radius:7px;background:#eee;color:#333;font-weight:600;cursor:pointer}
+    .delete-actions button.primary{background:#424242;color:#fff}
+    .delete-actions button.danger{background:#a83232;color:#fff}
+    .delete-actions button:disabled{opacity:.5;cursor:not-allowed}
+    .delete-status{font-size:13px;color:#557b48;margin-top:14px;min-height:20px;line-height:1.5}
+    .delete-error{color:#b42318}
+    .delete-pages-section{margin-top:25px;border-top:1px solid #e5e5e5;padding-top:22px}
+    .delete-pages-section h2,.delete-preview-section h2{font-size:20px;margin-bottom:8px}
+    .delete-hint{font-size:13px;color:#777;margin-bottom:14px}
+    .delete-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:13px}
+    .delete-page-card{border:2px solid #e5e5e5;border-radius:9px;padding:9px;cursor:pointer;min-width:0;transition:border-color .15s,background .15s}
+    .delete-page-card.selected{border-color:#b42318;background:#fff7f7}
+    .delete-page-card canvas{display:block;width:100%;height:160px;object-fit:contain;background:#f5f5f5;border-radius:5px}
+    .delete-page-info{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:9px;font-size:12px}
+    .delete-page-info strong{font-size:13px}
+    .delete-page-info input{accent-color:#a83232;width:16px;height:16px}
+    .delete-preview-section{margin-top:28px;border-top:1px solid #e5e5e5;padding-top:22px}
+    .delete-preview{width:100%;height:650px;border:1px solid #ddd;border-radius:9px;background:#f2f2f2}
+    .delete-placeholder{border:1px dashed #ccc;border-radius:9px;padding:55px 15px;text-align:center;color:#777;background:#fafafa}
+    .delete-note{font-size:13px;color:#777;line-height:1.6;margin-top:20px}
+    .hidden{display:none!important}
+    @media(max-width:600px){
+      .delete-wrap{margin:18px 10px;padding:15px}
+      .delete-stats{grid-template-columns:1fr}
+      .delete-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .delete-preview{height:480px}
+    }
+  </style>
+</head>
+
+<body>
+<main class="delete-wrap">
+
+  <h1>Delete PDF Pages</h1>
+  <p class="delete-sub">Select unwanted pages visually, remove them and preview your updated PDF.</p>
+
+  <label class="delete-label">Upload PDF File</label>
+
+  <label class="delete-upload" for="pdfInput">
+    <strong>Click to upload PDF</strong>
+    <span>Select one PDF document. Maximum size: 25 MB and 100 pages.</span>
+    <input type="file" id="pdfInput" accept=".pdf,application/pdf">
+  </label>
+
+  <div id="fileDetails" class="delete-file hidden">
+    <strong id="fileName"></strong>
+    <span id="fileSize"></span>
+  </div>
+
+  <div class="delete-stats">
+    <div class="delete-stat">
+      <span>Total Pages</span>
+      <strong id="totalCount">0</strong>
+    </div>
+    <div class="delete-stat">
+      <span>Pages Selected to Delete</span>
+      <strong id="selectedCount">0</strong>
+    </div>
+    <div class="delete-stat">
+      <span>Pages Remaining</span>
+      <strong id="remainingCount">0</strong>
+    </div>
+  </div>
+
+  <section class="delete-pages-section">
+    <h2>Select Pages to Delete</h2>
+    <p class="delete-hint">Click a page thumbnail or its checkbox to mark it for deletion. Red-highlighted pages will be removed.</p>
+
+    <div class="delete-actions">
+      <button type="button" id="selectAllBtn" disabled>Select All</button>
+      <button type="button" id="clearSelectionBtn" disabled>Clear Selection</button>
+    </div>
+
+    <div id="pageGrid" class="delete-grid"></div>
+  </section>
+
+  <div class="delete-actions">
+    <button type="button" class="danger" id="deleteBtn" disabled>Delete Selected Pages & Preview</button>
+    <button type="button" id="clearBtn">Clear All</button>
+  </div>
+
+  <div class="delete-status" id="status" aria-live="polite"></div>
+
+  <section class="delete-preview-section">
+    <h2>Updated PDF Preview</h2>
+    <p class="delete-hint">Review the PDF after removing the selected pages. Download only after checking the result.</p>
+
+    <div id="previewPlaceholder" class="delete-placeholder">
+      <strong>Your updated PDF preview will appear here.</strong>
+      <p>Upload a PDF, select pages and click Delete Selected Pages & Preview.</p>
+    </div>
+
+    <iframe
+      id="pdfPreview"
+      class="delete-preview hidden"
+      title="Updated PDF Preview">
+    </iframe>
+
+    <div class="delete-actions">
+      <button type="button" class="primary" id="downloadBtn" disabled>Download Updated PDF</button>
+    </div>
+  </section>
+
+  <p class="delete-note">
+    Privacy: Your PDF is processed locally in your browser. It is not uploaded to our server.
+    At least one page must remain in the PDF. Password-protected PDFs may not be supported.
+    Internet access is required to load the PDF libraries.
+  </p>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+
+<script>
+(() => {
+  const pdfInput = document.getElementById("pdfInput");
+  const pageGrid = document.getElementById("pageGrid");
+  const deleteBtn = document.getElementById("deleteBtn");
+  const downloadBtn = document.getElementById("downloadBtn");
+  const preview = document.getElementById("pdfPreview");
+  const placeholder = document.getElementById("previewPlaceholder");
+  const status = document.getElementById("status");
+
+  const MAX_SIZE = 25 * 1024 * 1024;
+  const MAX_PAGES = 100;
+
+  let selectedFile = null;
+  let totalPages = 0;
+  let selectedPages = new Set();
+  let outputBlob = null;
+  let previewUrl = null;
+  let isProcessing = false;
+  let operationVersion = 0;
+
+  if (typeof pdfjsLib !== "undefined") {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+
+  function showStatus(message, error = false) {
+    status.textContent = message;
+    status.classList.toggle("delete-error", error);
+  }
+
+  function clearOutput() {
+    outputBlob = null;
+    downloadBtn.disabled = true;
+
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+    }
+
+    preview.removeAttribute("src");
+    preview.classList.add("hidden");
+    placeholder.classList.remove("hidden");
+  }
+
+  function updateStats() {
+    const selected = selectedPages.size;
+    const remaining = totalPages - selected;
+
+    document.getElementById("totalCount").textContent = totalPages;
+    document.getElementById("selectedCount").textContent = selected;
+    document.getElementById("remainingCount").textContent = remaining;
+
+    deleteBtn.disabled =
+      !selectedFile || selected === 0 || remaining < 1 || isProcessing;
+
+    document.getElementById("selectAllBtn").disabled =
+      !selectedFile || isProcessing;
+
+    document.getElementById("clearSelectionBtn").disabled =
+      !selectedFile || selected === 0 || isProcessing;
+  }
+
+  function togglePage(pageNumber) {
+    if (isProcessing) return;
+
+    if (selectedPages.has(pageNumber)) {
+      selectedPages.delete(pageNumber);
+    } else {
+      selectedPages.add(pageNumber);
+    }
+
+    clearOutput();
+    updateCard(pageNumber);
+    updateStats();
+
+    if (selectedPages.size === totalPages) {
+      showStatus("You cannot delete all pages. At least one page must remain.", true);
+    } else {
+      showStatus(selectedPages.size + " page(s) selected for deletion.");
+    }
+  }
+
+  function updateCard(pageNumber) {
+    const card = pageGrid.querySelector('[data-page="' + pageNumber + '"]');
+    if (!card) return;
+
+    const checked = selectedPages.has(pageNumber);
+    card.classList.toggle("selected", checked);
+    card.querySelector("input").checked = checked;
+  }
+
+  function renderPageCard(pageNumber, canvas) {
+    const card = document.createElement("div");
+    card.className = "delete-page-card";
+    card.dataset.page = pageNumber;
+
+    const previewCanvas = document.createElement("canvas");
+    previewCanvas.width = canvas.width;
+    previewCanvas.height = canvas.height;
+
+    previewCanvas.getContext("2d").drawImage(canvas, 0, 0);
+
+    const info = document.createElement("label");
+    info.className = "delete-page-info";
+
+    const title = document.createElement("strong");
+    title.textContent = "Page " + pageNumber;
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = selectedPages.has(pageNumber);
+    checkbox.setAttribute("aria-label", "Delete page " + pageNumber);
+
+    checkbox.addEventListener("change", () => {
+      togglePage(pageNumber);
+    });
+
+    info.appendChild(title);
+    info.appendChild(checkbox);
+
+    card.appendChild(previewCanvas);
+    card.appendChild(info);
+
+    card.addEventListener("click", event => {
+      if (event.target === checkbox) return;
+      togglePage(pageNumber);
+    });
+
+    pageGrid.appendChild(card);
+  }
+
+  async function loadPdf(file) {
+    const version = ++operationVersion;
+
+    selectedFile = null;
+    totalPages = 0;
+    selectedPages.clear();
+
+    clearOutput();
+    pageGrid.innerHTML = "";
+
+    document.getElementById("fileDetails").classList.add("hidden");
+
+    updateStats();
+
+    if (!file) return;
+
+    const isPdf = file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+
+    if (!isPdf) {
+      showStatus("Please select a valid PDF file.", true);
+      return;
+    }
+
+    if (file.size === 0 || file.size > MAX_SIZE) {
+      showStatus("PDF must be larger than 0 bytes and no more than 25 MB.", true);
+      return;
+    }
+
+    if (typeof pdfjsLib === "undefined" || typeof PDFLib === "undefined") {
+      showStatus("PDF libraries could not load. Check your internet connection.", true);
+      return;
+    }
+
+    showStatus("Reading PDF file...");
+
+    let pdf = null;
+
+    try {
+      const bytes = await file.arrayBuffer();
+
+      const loadingTask = pdfjsLib.getDocument({
+        data: new Uint8Array(bytes)
+      });
+
+      pdf = await loadingTask.promise;
+
+      if (version !== operationVersion) return;
+
+      totalPages = pdf.numPages;
+
+      if (!totalPages) {
+        throw new Error("PDF contains no pages.");
+      }
+
+      if (totalPages > MAX_PAGES) {
+        throw new Error("Maximum " + MAX_PAGES + " pages are supported in this version.");
+      }
+
+      document.getElementById("fileName").textContent = file.name;
+      document.getElementById("fileSize").textContent =
+        (file.size / (1024 * 1024)).toFixed(2) + " MB";
+
+      document.getElementById("fileDetails").classList.remove("hidden");
+
+      for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
+        if (version !== operationVersion) return;
+
+        showStatus("Creating page previews: " + pageNumber + " of " + totalPages + "...");
+
+        const page = await pdf.getPage(pageNumber);
+        const viewport = page.getViewport({ scale: 0.45 });
+
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+
+        await page.render({
+          canvasContext: context,
+          viewport
+        }).promise;
+
+        renderPageCard(pageNumber, canvas);
+
+        canvas.width = 0;
+        canvas.height = 0;
+        page.cleanup();
+      }
+
+      if (version !== operationVersion) return;
+
+      selectedFile = file;
+      updateStats();
+
+      showStatus("PDF loaded. Select the pages you want to delete.");
+
+    } catch (error) {
+      if (version !== operationVersion) return;
+
+      selectedFile = null;
+      totalPages = 0;
+      selectedPages.clear();
+
+      pageGrid.innerHTML = "";
+      updateStats();
+
+      showStatus("Could not read PDF: " + error.message, true);
+
+    } finally {
+      if (pdf) await pdf.destroy().catch(() => {});
+    }
+  }
+
+  pdfInput.addEventListener("change", () => {
+    loadPdf(pdfInput.files[0]);
+  });
+
+  document.getElementById("selectAllBtn").addEventListener("click", () => {
+    if (!selectedFile || isProcessing) return;
+
+    selectedPages = new Set(
+      Array.from({length: totalPages}, (_, index) => index + 1)
+    );
+
+    clearOutput();
+
+    pageGrid.querySelectorAll(".delete-page-card").forEach(card => {
+      const number = Number(card.dataset.page);
+      card.classList.add("selected");
+      card.querySelector("input").checked = true;
+    });
+
+    updateStats();
+    showStatus("All pages selected. You must clear at least one page before deleting.");
+  });
+
+  document.getElementById("clearSelectionBtn").addEventListener("click", () => {
+    if (isProcessing) return;
+
+    selectedPages.clear();
+    clearOutput();
+
+    pageGrid.querySelectorAll(".delete-page-card").forEach(card => {
+      card.classList.remove("selected");
+      card.querySelector("input").checked = false;
+    });
+
+    updateStats();
+    showStatus("Page selection cleared.");
+  });
+
+  async function deletePages() {
+    if (!selectedFile || selectedPages.size === 0 || isProcessing) return;
+
+    if (selectedPages.size >= totalPages) {
+      showStatus("At least one page must remain in the PDF.", true);
+      return;
+    }
+
+    isProcessing = true;
+    updateStats();
+    clearOutput();
+
+    const version = operationVersion;
+
+    try {
+      const bytes = await selectedFile.arrayBuffer();
+
+      const pdf = await PDFLib.PDFDocument.load(bytes);
+
+      const indicesToDelete = Array.from(selectedPages)
+        .map(number => number - 1)
+        .sort((a, b) => b - a);
+
+      showStatus("Deleting " + indicesToDelete.length + " selected page(s)...");
+
+      for (const index of indicesToDelete) {
+        if (version !== operationVersion) {
+          throw new Error("Operation cancelled.");
+        }
+
+        pdf.removePage(index);
+      }
+
+      showStatus("Generating updated PDF preview...");
+
+      const resultBytes = await pdf.save();
+
+      if (version !== operationVersion) {
+        throw new Error("Operation cancelled.");
+      }
+
+      outputBlob = new Blob([resultBytes], {type: "application/pdf"});
+
+      previewUrl = URL.createObjectURL(outputBlob);
+      preview.src = previewUrl;
+
+      preview.classList.remove("hidden");
+      placeholder.classList.add("hidden");
+
+      downloadBtn.disabled = false;
+
+      showStatus(
+        "Successfully deleted " + indicesToDelete.length +
+        " page(s). " + pdf.getPageCount() +
+        " page(s) remain. Review the updated preview before downloading."
+      );
+
+    } catch (error) {
+      clearOutput();
+      showStatus("Could not delete pages: " + error.message, true);
+
+    } finally {
+      isProcessing = false;
+      updateStats();
+    }
+  }
+
+  deleteBtn.addEventListener("click", deletePages);
+
+  downloadBtn.addEventListener("click", () => {
+    if (!outputBlob) return;
+
+    const url = URL.createObjectURL(outputBlob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "business-tools-edited.pdf";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    showStatus("Updated PDF download started.");
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    operationVersion++;
+
+    selectedFile = null;
+    totalPages = 0;
+    selectedPages.clear();
+
+    pdfInput.value = "";
+    pageGrid.innerHTML = "";
+
+    clearOutput();
+
+    document.getElementById("fileDetails").classList.add("hidden");
+
+    updateStats();
+
+    showStatus("PDF selection and page previews cleared.");
+  });
+
+})();
+</script>
+
+</body>
+</html>
