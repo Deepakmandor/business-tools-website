@@ -1,0 +1,287 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Base64 Encoder & Decoder - BusinessTools</title>
+<meta name="description" content="Encode text to Base64 and decode Base64 strings to readable text. Supports Unicode and Hindi text.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#252525;font-family:Arial,sans-serif}
+.container{max-width:900px;margin:35px auto;padding:20px}
+.header{text-align:center;margin-bottom:28px}
+.header h1{font-size:30px;margin:0 0 10px}
+.header p{color:#666;margin:0}
+.panel{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:24px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 16px}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.tab{background:#eee;color:#333}
+.tab.active{background:#ad7254;color:#fff}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:8px}
+textarea{width:100%;min-height:180px;padding:13px;border:1px solid #ccc;border-radius:8px;font-size:14px;line-height:1.6;resize:vertical;font-family:Consolas,monospace}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+button{border:0;border-radius:7px;padding:11px 17px;background:#424242;color:#fff;cursor:pointer;font-size:14px}
+button.primary{background:#ad7254}
+button.secondary{background:#eee;color:#333}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{font-size:14px;margin-top:12px;white-space:pre-wrap;line-height:1.5}
+.error{color:#b42318}
+.success{color:#18794e}
+.note{font-size:13px;color:#777;line-height:1.6}
+.hidden{display:none}
+@media(max-width:600px){
+.container{margin:12px auto;padding:12px}
+.panel{padding:16px}
+.header h1{font-size:25px}
+textarea{min-height:150px}
+}
+</style>
+</head>
+<body>
+<main class="container">
+
+<header class="header">
+<h1>Base64 Encoder & Decoder</h1>
+<p>Convert text to Base64 and decode Base64 into readable text.</p>
+</header>
+
+<section class="panel">
+<div class="tabs">
+<button class="tab active" id="encodeTab">Encode</button>
+<button class="tab" id="decodeTab">Decode</button>
+</div>
+
+<div id="encodePanel">
+<h2>Base64 Encoder</h2>
+
+<label for="encodeInput">Enter text to encode</label>
+<textarea id="encodeInput" placeholder="Type or paste your text here..."></textarea>
+
+<div class="actions">
+<button class="primary" id="encodeBtn">Encode to Base64</button>
+<button class="secondary" id="clearEncode">Clear</button>
+</div>
+
+<div id="encodeStatus" class="status"></div>
+
+<div id="encodeResultPanel" class="hidden" style="margin-top:22px">
+<label for="encodeOutput">Base64 Output</label>
+<textarea id="encodeOutput" readonly placeholder="Encoded output will appear here..."></textarea>
+<div class="actions">
+<button class="primary" id="copyEncoded">Copy Output</button>
+<button class="secondary" id="downloadEncoded">Download TXT</button>
+</div>
+</div>
+</div>
+
+<div id="decodePanel" class="hidden">
+<h2>Base64 Decoder</h2>
+
+<label for="decodeInput">Enter Base64 string</label>
+<textarea id="decodeInput" placeholder="Paste your Base64 string here..."></textarea>
+
+<div class="actions">
+<button class="primary" id="decodeBtn">Decode Base64</button>
+<button class="secondary" id="clearDecode">Clear</button>
+</div>
+
+<div id="decodeStatus" class="status"></div>
+
+<div id="decodeResultPanel" class="hidden" style="margin-top:22px">
+<label for="decodeOutput">Decoded Text</label>
+<textarea id="decodeOutput" readonly placeholder="Decoded text will appear here..."></textarea>
+<div class="actions">
+<button class="primary" id="copyDecoded">Copy Output</button>
+<button class="secondary" id="downloadDecoded">Download TXT</button>
+</div>
+</div>
+</div>
+
+<p class="note">
+Base64 is an encoding format, not encryption. Do not use it to protect passwords or confidential information.
+</p>
+</section>
+
+</main>
+
+<script>
+const encodeTab = document.getElementById("encodeTab");
+const decodeTab = document.getElementById("decodeTab");
+const encodePanel = document.getElementById("encodePanel");
+const decodePanel = document.getElementById("decodePanel");
+
+function showMode(mode){
+  const isEncode = mode === "encode";
+
+  encodePanel.classList.toggle("hidden",!isEncode);
+  decodePanel.classList.toggle("hidden",isEncode);
+
+  encodeTab.classList.toggle("active",isEncode);
+  decodeTab.classList.toggle("active",!isEncode);
+}
+
+encodeTab.addEventListener("click",()=>showMode("encode"));
+decodeTab.addEventListener("click",()=>showMode("decode"));
+
+function setMessage(id,message,type=""){
+  const element = document.getElementById(id);
+  element.textContent = message;
+  element.className = "status " + type;
+}
+
+function encodeBase64(text){
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+
+  const chunkSize = 0x8000;
+
+  for(let i=0;i<bytes.length;i+=chunkSize){
+    binary += String.fromCharCode(
+      ...bytes.subarray(i,i+chunkSize)
+    );
+  }
+
+  return btoa(binary);
+}
+
+function decodeBase64(value){
+  const cleaned = value.replace(/\s+/g,"");
+
+  if(!cleaned){
+    throw new Error("Please enter a Base64 string.");
+  }
+
+  if(!/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned)){
+    throw new Error("Invalid Base64 characters detected.");
+  }
+
+  if(cleaned.length % 4 === 1){
+    throw new Error("Invalid Base64 length.");
+  }
+
+  const normalized = cleaned.padEnd(
+    Math.ceil(cleaned.length/4)*4,
+    "="
+  );
+
+  const binary = atob(normalized);
+
+  const bytes = Uint8Array.from(
+    binary,
+    char=>char.charCodeAt(0)
+  );
+
+  return new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+}
+
+document.getElementById("encodeBtn").addEventListener("click",()=>{
+  const input = document.getElementById("encodeInput").value;
+
+  if(!input.trim()){
+    setMessage("encodeStatus","Please enter some text.","error");
+    document.getElementById("encodeResultPanel").classList.add("hidden");
+    return;
+  }
+
+  try{
+    const output = encodeBase64(input);
+
+    document.getElementById("encodeOutput").value = output;
+    document.getElementById("encodeResultPanel").classList.remove("hidden");
+
+    setMessage("encodeStatus","Text encoded successfully.","success");
+  }catch(error){
+    setMessage("encodeStatus",error.message,"error");
+  }
+});
+
+document.getElementById("decodeBtn").addEventListener("click",()=>{
+  const input = document.getElementById("decodeInput").value;
+
+  try{
+    const output = decodeBase64(input);
+
+    document.getElementById("decodeOutput").value = output;
+    document.getElementById("decodeResultPanel").classList.remove("hidden");
+
+    setMessage("decodeStatus","Base64 decoded successfully.","success");
+  }catch(error){
+    document.getElementById("decodeResultPanel").classList.add("hidden");
+    setMessage("decodeStatus",error.message || "Unable to decode this input.","error");
+  }
+});
+
+async function copyOutput(elementId,statusId){
+  const value = document.getElementById(elementId).value;
+
+  if(!value){
+    setMessage(statusId,"Nothing to copy.","error");
+    return;
+  }
+
+  try{
+    await navigator.clipboard.writeText(value);
+    setMessage(statusId,"Copied to clipboard.","success");
+  }catch(error){
+    const textarea = document.getElementById(elementId);
+    textarea.removeAttribute("readonly");
+    textarea.select();
+    const copied = document.execCommand("copy");
+    textarea.setAttribute("readonly","");
+
+    setMessage(
+      statusId,
+      copied ? "Copied to clipboard." : "Copy failed. Please select and copy manually.",
+      copied ? "success" : "error"
+    );
+  }
+}
+
+document.getElementById("copyEncoded").addEventListener("click",()=>{
+  copyOutput("encodeOutput","encodeStatus");
+});
+
+document.getElementById("copyDecoded").addEventListener("click",()=>{
+  copyOutput("decodeOutput","decodeStatus");
+});
+
+function downloadText(elementId,filename){
+  const value = document.getElementById(elementId).value;
+  if(!value) return;
+
+  const blob = new Blob([value],{type:"text/plain;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+  link.click();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+document.getElementById("downloadEncoded").addEventListener("click",()=>{
+  downloadText("encodeOutput","encoded-base64.txt");
+});
+
+document.getElementById("downloadDecoded").addEventListener("click",()=>{
+  downloadText("decodeOutput","decoded-text.txt");
+});
+
+document.getElementById("clearEncode").addEventListener("click",()=>{
+  document.getElementById("encodeInput").value = "";
+  document.getElementById("encodeOutput").value = "";
+  document.getElementById("encodeResultPanel").classList.add("hidden");
+  setMessage("encodeStatus","");
+});
+
+document.getElementById("clearDecode").addEventListener("click",()=>{
+  document.getElementById("decodeInput").value = "";
+  document.getElementById("decodeOutput").value = "";
+  document.getElementById("decodeResultPanel").classList.add("hidden");
+  setMessage("decodeStatus","");
+});
+</script>
+</body>
+</html>
