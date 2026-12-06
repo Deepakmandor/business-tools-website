@@ -4,60 +4,74 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Split PDF online for free. Extract selected pages, split every page into separate PDF files or choose custom page ranges.">
+  <meta name="description" content="Split PDF online for free. Extract pages, split every page into separate PDF files, preview results and download.">
   <title>Split PDF - BusinessTools</title>
   <link rel="stylesheet" href="../assets/css/style.css">
 
   <style>
-    .split-wrap{max-width:950px;margin:40px auto;padding:24px;background:#fff;border:1px solid #e5e5e5;border-radius:14px}
+    .split-wrap{max-width:1000px;margin:35px auto;padding:22px;background:#fff;border:1px solid #e5e5e5;border-radius:14px}
     .split-wrap h1{text-align:center;margin-bottom:8px}
-    .split-sub{text-align:center;color:#666;margin-bottom:26px}
-    .split-label{display:block;font-weight:600;margin:17px 0 8px}
-    .split-upload{border:2px dashed #bbb;border-radius:12px;padding:30px 15px;text-align:center;background:#fafafa;cursor:pointer}
+    .split-sub{text-align:center;color:#666;margin-bottom:25px}
+    .split-label{display:block;font-weight:600;margin:18px 0 8px}
+    .split-upload{display:block;border:2px dashed #bbb;border-radius:12px;padding:30px 15px;text-align:center;background:#fafafa;cursor:pointer}
     .split-upload:hover{border-color:#777}
     .split-upload strong{display:block;margin-bottom:7px}
-    .split-upload p{font-size:13px;color:#777;margin:0}
+    .split-upload span{font-size:13px;color:#777}
     .split-upload input{display:none}
     .split-file{padding:14px;border:1px solid #e5e5e5;border-radius:9px;margin-top:15px;overflow-wrap:anywhere}
     .split-file strong{display:block;margin-bottom:5px}
     .split-file span{font-size:13px;color:#777}
-    .split-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
-    .split-mode{border:1px solid #ddd;border-radius:9px;padding:14px;cursor:pointer}
-    .split-mode input{accent-color:#424242;margin-right:7px}
-    .split-mode strong{display:block;font-size:14px;margin-bottom:5px}
-    .split-mode span{font-size:12px;color:#777}
-    .split-field input{width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;font-size:15px}
-    .split-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-    .split-actions button{border:0;border-radius:7px;padding:12px 17px;cursor:pointer;font-weight:600;background:#eee;color:#333}
-    .split-actions button.primary{background:#424242;color:#fff}
-    .split-actions button:disabled{opacity:.5;cursor:not-allowed}
-    .split-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+    .split-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
     .split-stat{border:1px solid #e5e5e5;border-radius:9px;padding:15px}
     .split-stat span{display:block;font-size:13px;color:#777;margin-bottom:7px}
     .split-stat strong{font-size:22px;color:#424242}
+    .split-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+    .split-mode{border:1px solid #ddd;border-radius:9px;padding:15px;cursor:pointer}
+    .split-mode input{accent-color:#424242;margin-right:7px}
+    .split-mode strong{display:block;font-size:14px;margin:5px 0}
+    .split-mode span{font-size:12px;color:#777}
+    .split-field input{width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;font-size:15px}
+    .split-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+    .split-actions button{padding:12px 18px;border:0;border-radius:7px;background:#eee;color:#333;font-weight:600;cursor:pointer}
+    .split-actions button.primary{background:#424242;color:#fff}
+    .split-actions button:disabled{opacity:.5;cursor:not-allowed}
     .split-status{font-size:13px;color:#557b48;margin-top:14px;min-height:20px;line-height:1.5}
     .split-error{color:#b42318}
-    .split-note{font-size:13px;color:#777;line-height:1.5;margin-top:18px}
-    .split-hidden{display:none}
-    @media(max-width:600px){.split-wrap{margin:20px 10px;padding:16px}.split-modes,.split-stats{grid-template-columns:1fr}}
+    .split-preview-section{margin-top:28px;border-top:1px solid #e5e5e5;padding-top:22px}
+    .split-preview-section h2{font-size:20px;margin-bottom:8px}
+    .split-hint{font-size:13px;color:#777;margin-bottom:14px}
+    .split-preview{width:100%;height:650px;border:1px solid #ddd;border-radius:9px;background:#f2f2f2}
+    .split-placeholder{border:1px dashed #ccc;border-radius:9px;padding:55px 15px;text-align:center;color:#777;background:#fafafa}
+    .page-preview{margin-top:15px;border:1px solid #ddd;border-radius:9px;padding:15px;background:#f7f7f7}
+    .page-preview canvas{display:block;max-width:100%;height:auto;margin:12px auto;background:white;box-shadow:0 1px 5px #bbb}
+    .page-preview select{width:100%;max-width:300px;padding:10px;border:1px solid #ccc;border-radius:7px;background:white}
+    .page-preview-label{font-size:13px;color:#666}
+    .split-note{font-size:13px;color:#777;line-height:1.6;margin-top:20px}
+    .hidden{display:none!important}
+    @media(max-width:600px){
+      .split-wrap{margin:18px 10px;padding:15px}
+      .split-modes,.split-stats{grid-template-columns:1fr}
+      .split-preview{height:480px}
+    }
   </style>
 </head>
+
 <body>
 
 <main class="split-wrap">
-  <h1>Split PDF</h1>
-  <p class="split-sub">Separate PDF pages or extract selected page ranges into a new PDF.</p>
 
-  <label class="split-label">Select PDF File</label>
+  <h1>Split PDF</h1>
+  <p class="split-sub">Separate PDF pages or extract selected page ranges. Preview before downloading.</p>
+
+  <label class="split-label">Upload PDF File</label>
 
   <label class="split-upload" for="pdfInput">
     <strong>Click to upload PDF</strong>
-    <p>Select one PDF document from your device.</p>
-    <p>Maximum file size: 25 MB</p>
+    <span>Select one PDF document. Maximum file size: 25 MB.</span>
     <input type="file" id="pdfInput" accept=".pdf,application/pdf">
   </label>
 
-  <div class="split-file split-hidden" id="fileDetails">
+  <div class="split-file hidden" id="fileDetails">
     <strong id="fileName"></strong>
     <span id="fileSize"></span>
   </div>
@@ -79,7 +93,7 @@
     <label class="split-mode">
       <input type="radio" name="splitMode" value="individual" checked>
       <strong>Split All Pages</strong>
-      <span>Create one separate PDF for every page and download as ZIP.</span>
+      <span>Create one separate PDF for every page and download them in a ZIP file.</span>
     </label>
 
     <label class="split-mode">
@@ -89,50 +103,91 @@
     </label>
   </div>
 
-  <div class="split-field split-hidden" id="rangeField">
+  <div class="split-field hidden" id="rangeField">
     <label class="split-label" for="pageRanges">Enter Page Numbers or Ranges</label>
     <input type="text" id="pageRanges" placeholder="Example: 1-3, 5, 8-10">
     <p style="font-size:12px;color:#777;margin-top:7px">
-      Use commas to separate pages and hyphens for ranges. Page numbers start from 1.
+      Use commas to separate pages and hyphens for ranges.
     </p>
   </div>
 
   <div class="split-actions">
-    <button type="button" class="primary" id="splitBtn" disabled>Split PDF</button>
+    <button type="button" class="primary" id="splitBtn" disabled>Split & Preview PDF</button>
     <button type="button" id="clearBtn">Clear All</button>
   </div>
 
   <div class="split-status" id="status" aria-live="polite"></div>
 
-  <div class="split-actions">
-    <button type="button" class="primary" id="downloadBtn" disabled>Download Result</button>
-  </div>
+  <section class="split-preview-section">
+
+    <h2>Split PDF Preview</h2>
+    <p class="split-hint">Review the output before downloading.</p>
+
+    <div id="previewPlaceholder" class="split-placeholder">
+      <strong>Your split PDF preview will appear here.</strong>
+      <p>Upload a PDF and click Split & Preview PDF.</p>
+    </div>
+
+    <iframe
+      id="pdfPreview"
+      class="split-preview hidden"
+      title="Extracted PDF Preview">
+    </iframe>
+
+    <div id="individualPreview" class="page-preview hidden">
+      <label class="split-label" for="previewPageSelect">Preview Individual Page</label>
+      <select id="previewPageSelect"></select>
+      <p class="page-preview-label" id="previewPageLabel"></p>
+      <canvas id="pageCanvas"></canvas>
+    </div>
+
+    <div class="split-actions">
+      <button type="button" class="primary" id="downloadBtn" disabled>Download Result</button>
+    </div>
+
+  </section>
 
   <p class="split-note">
-    Privacy: PDF processing happens in your browser. Your document is not uploaded to our server.
-    Split All Pages creates separate PDFs inside a ZIP file. Extract Page Ranges creates one PDF
-    containing the selected pages in the entered order. Password-protected PDFs may not be supported.
+    Privacy: Your PDF is processed locally in your browser and is not uploaded to our server.
+    Split All Pages creates individual PDF files inside a ZIP. Extract Page Ranges creates one
+    combined PDF. Password-protected PDFs may not be supported. Internet access is required
+    to load the PDF processing libraries.
   </p>
+
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <script>
 (() => {
   const pdfInput = document.getElementById("pdfInput");
   const splitBtn = document.getElementById("splitBtn");
   const downloadBtn = document.getElementById("downloadBtn");
-  const status = document.getElementById("status");
-  const rangeField = document.getElementById("rangeField");
   const pageRanges = document.getElementById("pageRanges");
+  const rangeField = document.getElementById("rangeField");
+  const preview = document.getElementById("pdfPreview");
+  const placeholder = document.getElementById("previewPlaceholder");
+  const individualPreview = document.getElementById("individualPreview");
+  const pageSelect = document.getElementById("previewPageSelect");
+  const canvas = document.getElementById("pageCanvas");
+  const status = document.getElementById("status");
 
   const MAX_SIZE = 25 * 1024 * 1024;
 
   let selectedFile = null;
   let totalPages = 0;
   let outputBlob = null;
+  let previewUrl = null;
+  let pdfJsDocument = null;
   let isProcessing = false;
+  let renderTask = null;
+
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
 
   function showStatus(message, error = false) {
     status.textContent = message;
@@ -143,17 +198,28 @@
     return document.querySelector('input[name="splitMode"]:checked').value;
   }
 
-  function invalidateOutput() {
+  function clearOutput() {
     outputBlob = null;
     downloadBtn.disabled = true;
-    document.getElementById("outputCount").textContent = "0";
-  }
 
-  function updateMode() {
-    const rangesMode = getMode() === "ranges";
-    rangeField.classList.toggle("split-hidden", !rangesMode);
-    invalidateOutput();
-    updateOutputCount();
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+    }
+
+    if (renderTask) {
+      try { renderTask.cancel(); } catch (e) {}
+      renderTask = null;
+    }
+
+    preview.removeAttribute("src");
+    preview.classList.add("hidden");
+    individualPreview.classList.add("hidden");
+    placeholder.classList.remove("hidden");
+    pageSelect.innerHTML = "";
+    canvas.width = 0;
+    canvas.height = 0;
+    pdfJsDocument = null;
   }
 
   function parseRanges(value) {
@@ -169,13 +235,16 @@
     for (const part of parts) {
       if (/^\d+$/.test(part)) {
         const page = Number(part);
+
         if (page < 1 || page > totalPages) {
           throw new Error("Page " + page + " is outside the document.");
         }
+
         if (!seen.has(page)) {
           pages.push(page - 1);
           seen.add(page);
         }
+
         continue;
       }
 
@@ -219,15 +288,28 @@
     }
 
     try {
-      const pages = parseRanges(pageRanges.value);
-      document.getElementById("outputCount").textContent = pages.length;
+      document.getElementById("outputCount").textContent =
+        parseRanges(pageRanges.value).length;
     } catch {
       document.getElementById("outputCount").textContent = "—";
     }
   }
 
+  function updateMode() {
+    rangeField.classList.toggle("hidden", getMode() !== "ranges");
+    clearOutput();
+    updateOutputCount();
+  }
+
   async function loadPdf(file) {
-    invalidateOutput();
+    selectedFile = null;
+    totalPages = 0;
+    clearOutput();
+
+    document.getElementById("pageCount").textContent = "0";
+    document.getElementById("outputCount").textContent = "0";
+    document.getElementById("fileDetails").classList.add("hidden");
+    splitBtn.disabled = true;
 
     if (!file) return;
 
@@ -235,44 +317,40 @@
       file.name.toLowerCase().endsWith(".pdf");
 
     if (!isPdf) {
-      selectedFile = null;
-      totalPages = 0;
       showStatus("Please select a valid PDF file.", true);
       return;
     }
 
     if (file.size === 0 || file.size > MAX_SIZE) {
-      selectedFile = null;
-      totalPages = 0;
       showStatus("PDF must be larger than 0 bytes and no more than 25 MB.", true);
       return;
     }
 
-    if (typeof PDFLib === "undefined") {
-      showStatus("PDF library could not load. Check your internet connection.", true);
+    if (typeof PDFLib === "undefined" || !window.pdfjsLib) {
+      showStatus("Required PDF libraries could not load. Check your internet connection.", true);
       return;
     }
 
     showStatus("Reading PDF file...");
-    splitBtn.disabled = true;
 
     try {
       const bytes = await file.arrayBuffer();
-      const pdf = await PDFLib.PDFDocument.load(bytes);
 
-      selectedFile = file;
+      const pdf = await PDFLib.PDFDocument.load(bytes);
       totalPages = pdf.getPageCount();
 
       if (!totalPages) {
         throw new Error("The PDF contains no pages.");
       }
 
-      document.getElementById("fileDetails").classList.remove("split-hidden");
+      selectedFile = file;
+
+      document.getElementById("pageCount").textContent = totalPages;
       document.getElementById("fileName").textContent = file.name;
       document.getElementById("fileSize").textContent =
         (file.size / (1024 * 1024)).toFixed(2) + " MB";
 
-      document.getElementById("pageCount").textContent = totalPages;
+      document.getElementById("fileDetails").classList.remove("hidden");
 
       pageRanges.value = totalPages === 1 ? "1" : "1-" + totalPages;
 
@@ -285,9 +363,7 @@
       selectedFile = null;
       totalPages = 0;
       document.getElementById("pageCount").textContent = "0";
-      document.getElementById("fileDetails").classList.add("split-hidden");
       splitBtn.disabled = true;
-
       showStatus("Could not read PDF: " + error.message, true);
     }
   }
@@ -301,8 +377,46 @@
   });
 
   pageRanges.addEventListener("input", () => {
-    invalidateOutput();
+    clearOutput();
     updateOutputCount();
+  });
+
+  async function renderIndividualPage(pageNumber) {
+    if (!pdfJsDocument) return;
+
+    try {
+      if (renderTask) {
+        try { renderTask.cancel(); } catch (e) {}
+      }
+
+      const page = await pdfJsDocument.getPage(pageNumber);
+      const viewport = page.getViewport({ scale: 1.35 });
+
+      const context = canvas.getContext("2d");
+
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+
+      renderTask = page.render({
+        canvasContext: context,
+        viewport: viewport
+      });
+
+      await renderTask.promise;
+      renderTask = null;
+
+      document.getElementById("previewPageLabel").textContent =
+        "Preview of individual PDF: Page " + pageNumber + " of " + totalPages;
+
+    } catch (error) {
+      if (error.name !== "RenderingCancelledException") {
+        showStatus("Could not render page preview: " + error.message, true);
+      }
+    }
+  }
+
+  pageSelect.addEventListener("change", () => {
+    renderIndividualPage(Number(pageSelect.value));
   });
 
   async function splitPdf() {
@@ -311,22 +425,20 @@
       return;
     }
 
-    if (typeof PDFLib === "undefined" || typeof JSZip === "undefined") {
-      showStatus("Required libraries could not load. Refresh the page and try again.", true);
+    if (typeof PDFLib === "undefined" || typeof JSZip === "undefined" || !window.pdfjsLib) {
+      showStatus("Required libraries could not load. Refresh and try again.", true);
       return;
     }
 
     isProcessing = true;
     splitBtn.disabled = true;
-    downloadBtn.disabled = true;
-    invalidateOutput();
+    clearOutput();
 
     try {
       const sourceBytes = await selectedFile.arrayBuffer();
       const sourcePdf = await PDFLib.PDFDocument.load(sourceBytes);
-      const mode = getMode();
 
-      if (mode === "ranges") {
+      if (getMode() === "ranges") {
         const pages = parseRanges(pageRanges.value);
         const newPdf = await PDFLib.PDFDocument.create();
 
@@ -337,46 +449,84 @@
 
         const bytes = await newPdf.save();
 
-        outputBlob = new Blob([bytes], { type: "application/pdf" });
+        outputBlob = new Blob([bytes], {type: "application/pdf"});
+        previewUrl = URL.createObjectURL(outputBlob);
+
+        preview.src = previewUrl;
+        preview.classList.remove("hidden");
+        placeholder.classList.add("hidden");
 
         document.getElementById("outputCount").textContent = pages.length;
-        showStatus("Successfully extracted " + pages.length + " page(s) into one PDF.");
+
+        showStatus(
+          "Successfully extracted " + pages.length +
+          " page(s). Review the complete PDF preview before downloading."
+        );
 
       } else {
         const zip = new JSZip();
 
-        showStatus("Preparing individual PDF files...");
+        showStatus("Creating individual PDF files...");
 
         for (let i = 0; i < totalPages; i++) {
           const newPdf = await PDFLib.PDFDocument.create();
           const copied = await newPdf.copyPages(sourcePdf, [i]);
+
           copied.forEach(page => newPdf.addPage(page));
 
           const bytes = await newPdf.save();
 
-          zip.file("page-" + String(i + 1).padStart(3, "0") + ".pdf", bytes);
+          zip.file(
+            "page-" + String(i + 1).padStart(3, "0") + ".pdf",
+            bytes
+          );
 
-          showStatus("Creating individual PDFs: " + (i + 1) + " of " + totalPages);
+          showStatus("Creating PDF files: " + (i + 1) + " of " + totalPages);
         }
 
-        showStatus("Creating ZIP file...");
+        showStatus("Preparing ZIP download...");
 
         const zipBlob = await zip.generateAsync({
           type: "blob",
           compression: "DEFLATE",
-          compressionOptions: { level: 3 }
+          compressionOptions: {level: 3}
         });
 
         outputBlob = zipBlob;
 
+        showStatus("Preparing individual page previews...");
+
+        const renderBytes = await selectedFile.arrayBuffer();
+
+        pdfJsDocument = await pdfjsLib.getDocument({
+          data: new Uint8Array(renderBytes)
+        }).promise;
+
+        pageSelect.innerHTML = "";
+
+        for (let i = 1; i <= totalPages; i++) {
+          const option = document.createElement("option");
+          option.value = i;
+          option.textContent = "Page " + i + " - Separate PDF";
+          pageSelect.appendChild(option);
+        }
+
+        placeholder.classList.add("hidden");
+        individualPreview.classList.remove("hidden");
+
+        await renderIndividualPage(1);
+
         document.getElementById("outputCount").textContent = totalPages;
-        showStatus("Successfully created " + totalPages + " individual PDF files inside a ZIP.");
+
+        showStatus(
+          totalPages + " individual PDF files created. Use the selector to preview each page before downloading the ZIP."
+        );
       }
 
       downloadBtn.disabled = false;
 
     } catch (error) {
-      outputBlob = null;
+      clearOutput();
       showStatus("Split failed: " + error.message, true);
 
     } finally {
@@ -388,10 +538,7 @@
   splitBtn.addEventListener("click", splitPdf);
 
   downloadBtn.addEventListener("click", () => {
-    if (!outputBlob) {
-      showStatus("Split the PDF first.", true);
-      return;
-    }
+    if (!outputBlob) return;
 
     const isZip = getMode() === "individual";
     const url = URL.createObjectURL(outputBlob);
@@ -407,6 +554,7 @@
     link.remove();
 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+
     showStatus("Download started.");
   });
 
@@ -415,17 +563,22 @@
     totalPages = 0;
     pdfInput.value = "";
     pageRanges.value = "";
-    invalidateOutput();
+
+    clearOutput();
 
     document.getElementById("pageCount").textContent = "0";
-    document.getElementById("fileDetails").classList.add("split-hidden");
+    document.getElementById("outputCount").textContent = "0";
+    document.getElementById("fileDetails").classList.add("hidden");
 
     splitBtn.disabled = true;
+
     showStatus("PDF selection cleared.");
   });
 
   updateMode();
+
 })();
 </script>
+
 </body>
 </html>
