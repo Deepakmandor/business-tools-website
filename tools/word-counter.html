@@ -1,0 +1,329 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Free online word counter and character counter. Count words, characters, sentences, paragraphs and reading time instantly. Supports English and Hindi.">
+  <title>Word Counter | BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+
+  <style>
+    .wc-wrap{max-width:1050px;margin:40px auto;padding:20px}
+    .wc-header{text-align:center;margin-bottom:28px}
+    .wc-panel{background:var(--card-bg,#fff);border:1px solid var(--border-color,#e5e7eb);border-radius:14px;padding:22px}
+    .wc-textarea{width:100%;min-height:260px;box-sizing:border-box;padding:16px;border:1px solid #d1d5db;border-radius:10px;font-size:15px;line-height:1.7;resize:vertical;font-family:inherit}
+    .wc-textarea:focus{outline:2px solid #ad7254;border-color:#ad7254}
+    .wc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+    .wc-stat{border:1px solid #e5e7eb;border-radius:10px;padding:16px;background:var(--card-bg,#fff)}
+    .wc-stat small{display:block;color:#777;font-size:12px;margin-bottom:7px}
+    .wc-stat strong{font-size:25px;color:#424242;overflow-wrap:anywhere}
+    .wc-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+    .wc-btn{padding:10px 16px;border:0;border-radius:8px;cursor:pointer;font-weight:600;background:#424242;color:white}
+    .wc-btn.secondary{background:#eee;color:#333}
+    .wc-section{margin-top:28px}
+    .wc-section h2{font-size:19px}
+    .wc-table{width:100%;border-collapse:collapse;font-size:14px}
+    .wc-table th,.wc-table td{text-align:left;padding:11px;border-bottom:1px solid #e5e5e5}
+    .wc-table th{background:#f5f3f0}
+    .wc-table td:last-child,.wc-table th:last-child{text-align:right}
+    .wc-empty{color:#777;font-size:13px;padding:15px 0}
+    .wc-meter{margin:15px 0}
+    .wc-meter-head{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:6px}
+    .wc-track{height:8px;background:#eee;border-radius:10px;overflow:hidden}
+    .wc-fill{height:100%;background:#ad7254;width:0%;transition:width .15s}
+    .wc-input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px}
+    .wc-note{font-size:12px;color:#777;line-height:1.6}
+    @media(max-width:600px){
+      .wc-wrap{padding:10px}
+      .wc-panel{padding:14px}
+      .wc-stats{grid-template-columns:repeat(2,1fr)}
+      .wc-stat strong{font-size:21px}
+      .wc-table{font-size:12px}
+    }
+  </style>
+</head>
+
+<body>
+<main class="wc-wrap">
+  <header class="wc-header">
+    <h1>Word Counter</h1>
+    <p>Count words, characters, sentences and paragraphs instantly.</p>
+  </header>
+
+  <section class="wc-panel">
+    <label for="textInput"><strong>Enter or paste your text</strong></label>
+
+    <textarea
+      id="textInput"
+      class="wc-textarea"
+      placeholder="Start typing or paste your text here..."
+      spellcheck="true"
+    ></textarea>
+
+    <div class="wc-actions">
+      <button class="wc-btn" id="copyBtn" type="button">Copy Text</button>
+      <button class="wc-btn secondary" id="downloadBtn" type="button">Download TXT</button>
+      <button class="wc-btn secondary" id="clearBtn" type="button">Clear Text</button>
+    </div>
+
+    <div class="wc-stats">
+      <div class="wc-stat">
+        <small>Words</small>
+        <strong id="words">0</strong>
+      </div>
+      <div class="wc-stat">
+        <small>Characters</small>
+        <strong id="characters">0</strong>
+      </div>
+      <div class="wc-stat">
+        <small>Characters Without Spaces</small>
+        <strong id="noSpaces">0</strong>
+      </div>
+      <div class="wc-stat">
+        <small>Sentences</small>
+        <strong id="sentences">0</strong>
+      </div>
+      <div class="wc-stat">
+        <small>Paragraphs</small>
+        <strong id="paragraphs">0</strong>
+      </div>
+      <div class="wc-stat">
+        <small>Reading Time</small>
+        <strong id="readingTime">0 sec</strong>
+      </div>
+    </div>
+
+    <div class="wc-section">
+      <h2>Text Length Goals</h2>
+
+      <div class="wc-meter">
+        <div class="wc-meter-head">
+          <span>500 words</span>
+          <strong id="goal500">0 / 500</strong>
+        </div>
+        <div class="wc-track"><div class="wc-fill" id="bar500"></div></div>
+      </div>
+
+      <div class="wc-meter">
+        <div class="wc-meter-head">
+          <span>1,000 words</span>
+          <strong id="goal1000">0 / 1,000</strong>
+        </div>
+        <div class="wc-track"><div class="wc-fill" id="bar1000"></div></div>
+      </div>
+
+      <div class="wc-meter">
+        <div class="wc-meter-head">
+          <span>1,500 words</span>
+          <strong id="goal1500">0 / 1,500</strong>
+        </div>
+        <div class="wc-track"><div class="wc-fill" id="bar1500"></div></div>
+      </div>
+    </div>
+
+    <div class="wc-section">
+      <h2>Keyword Frequency</h2>
+      <p class="wc-note">See which words appear most often in your text. Common English words are excluded from this list.</p>
+
+      <div class="field" style="margin-bottom:12px">
+        <label for="keywordFilter">Filter keyword</label>
+        <input class="wc-input" id="keywordFilter" placeholder="Search a word...">
+      </div>
+
+      <div style="overflow-x:auto">
+        <table class="wc-table">
+          <thead>
+            <tr>
+              <th>Keyword</th>
+              <th>Count</th>
+              <th>Frequency</th>
+            </tr>
+          </thead>
+          <tbody id="keywordResults">
+            <tr><td colspan="3" class="wc-empty">Enter text to see keyword frequency.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="wc-note">
+      Privacy: Text analysis happens in your browser. Your text is not uploaded to a server.
+      Word counting uses whitespace-separated tokens, so different word processors may report slightly different totals.
+      Reading time is estimated at 200 words per minute.
+    </p>
+  </section>
+</main>
+
+<script>
+  const textInput = document.getElementById("textInput");
+  const keywordFilter = document.getElementById("keywordFilter");
+
+  const stopWords = new Set([
+    "a","an","the","and","or","but","if","then","is","am","are",
+    "was","were","be","been","being","to","of","in","on","at",
+    "for","from","with","by","as","it","its","this","that",
+    "these","those","i","you","he","she","we","they","me","my",
+    "your","his","her","our","their","them","us","do","does",
+    "did","have","has","had","not","no","so","can","could",
+    "will","would","should","may","might","must","what","which",
+    "who","when","where","why","how","than","too","very"
+  ]);
+
+  function setText(id, value) {
+    document.getElementById(id).textContent = value;
+  }
+
+  function getWordTokens(text) {
+    return text.trim().split(/\s+/u).filter(Boolean);
+  }
+
+  function countSentences(text) {
+    const matches = text.match(/[.!?。！？]+(?=\s|$)/gu);
+    return matches ? matches.length : (text.trim() ? 1 : 0);
+  }
+
+  function getKeywords(text) {
+    const words = text.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+    const frequency = new Map();
+
+    words.forEach(word => {
+      if (word.length < 2 || stopWords.has(word)) return;
+      frequency.set(word, (frequency.get(word) || 0) + 1);
+    });
+
+    return [...frequency.entries()]
+      .sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }
+
+  function updateCounter() {
+    const text = textInput.value;
+    const trimmed = text.trim();
+
+    const words = getWordTokens(text);
+    const characters = [...text].length;
+    const charactersNoSpaces = [...text.replace(/\s/gu, "")].length;
+
+    const paragraphs = trimmed
+      ? trimmed.split(/\n\s*\n/u).filter(part => part.trim()).length
+      : 0;
+
+    const sentenceCount = countSentences(trimmed);
+    const wordCount = words.length;
+    const seconds = Math.ceil(wordCount / 200 * 60);
+
+    setText("words", wordCount.toLocaleString("en-IN"));
+    setText("characters", characters.toLocaleString("en-IN"));
+    setText("noSpaces", charactersNoSpaces.toLocaleString("en-IN"));
+    setText("sentences", sentenceCount.toLocaleString("en-IN"));
+    setText("paragraphs", paragraphs.toLocaleString("en-IN"));
+
+    let readingTime = "0 sec";
+    if (seconds >= 60) {
+      const minutes = Math.floor(seconds / 60);
+      const remaining = seconds % 60;
+      readingTime = minutes + " min" + (remaining ? " " + remaining + " sec" : "");
+    } else if (seconds > 0) {
+      readingTime = seconds + " sec";
+    }
+
+    setText("readingTime", readingTime);
+
+    [500, 1000, 1500].forEach(goal => {
+      setText("goal" + goal, wordCount.toLocaleString("en-IN") + " / " + goal.toLocaleString("en-IN"));
+      document.getElementById("bar" + goal).style.width =
+        Math.min(wordCount / goal * 100, 100) + "%";
+    });
+
+    updateKeywords();
+  }
+
+  function updateKeywords() {
+    const text = textInput.value;
+    const filter = keywordFilter.value.trim().toLocaleLowerCase();
+    const results = getKeywords(text).filter(([word]) => word.includes(filter)).slice(0, 20);
+
+    const tbody = document.getElementById("keywordResults");
+    tbody.replaceChildren();
+
+    if (!results.length) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 3;
+      cell.className = "wc-empty";
+      cell.textContent = text.trim() ? "No matching keywords found." : "Enter text to see keyword frequency.";
+      row.appendChild(cell);
+      tbody.appendChild(row);
+      return;
+    }
+
+    const totalWords = (text.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) || []).length;
+
+    results.forEach(([word, count]) => {
+      const row = document.createElement("tr");
+
+      const wordCell = document.createElement("td");
+      wordCell.textContent = word;
+
+      const countCell = document.createElement("td");
+      countCell.textContent = count;
+
+      const densityCell = document.createElement("td");
+      densityCell.textContent = totalWords
+        ? (count / totalWords * 100).toFixed(2) + "%"
+        : "0%";
+
+      row.append(wordCell, countCell, densityCell);
+      tbody.appendChild(row);
+    });
+  }
+
+  textInput.addEventListener("input", updateCounter);
+  keywordFilter.addEventListener("input", updateKeywords);
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    textInput.value = "";
+    keywordFilter.value = "";
+    updateCounter();
+    textInput.focus();
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", async () => {
+    const text = textInput.value;
+    if (!text) {
+      alert("Enter some text first.");
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(text);
+      alert("Text copied successfully.");
+    } catch {
+      textInput.select();
+      const copied = document.execCommand("copy");
+      alert(copied ? "Text copied successfully." : "Copy failed. Please copy manually.");
+    }
+  });
+
+  document.getElementById("downloadBtn").addEventListener("click", () => {
+    const text = textInput.value;
+    if (!text) {
+      alert("Enter some text first.");
+      return;
+    }
+
+    const blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "business-tools-text.txt";
+    link.click();
+
+    URL.revokeObjectURL(url);
+  });
+
+  updateCounter();
+</script>
+</body>
+</html>
