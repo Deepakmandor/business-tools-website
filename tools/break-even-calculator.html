@@ -1,1 +1,479 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Free Break-Even Calculator. Calculate break-even units, revenue, expected profit or loss and margin of safety.">
+  <title>Break-Even Calculator | BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+
+  <style>
+    .calculator-wrap {
+      max-width: 1050px;
+      margin: 45px auto;
+      padding: 24px;
+    }
+
+    .calculator-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .calculator-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .calculator-panel {
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border-color, #e5e7eb);
+      border-radius: 16px;
+      padding: 26px;
+    }
+
+    .field { margin-bottom: 20px; }
+
+    .field label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #d1d5db;
+      border-radius: 9px;
+      font-size: 16px;
+      box-sizing: border-box;
+      background: white;
+    }
+
+    .field input:focus {
+      outline: 2px solid #ad7254;
+      border-color: #ad7254;
+    }
+
+    .field small {
+      display: block;
+      color: #777;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .calculate-btn, .action-btn {
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 600;
+      margin: 5px 5px 5px 0;
+    }
+
+    .calculate-btn {
+      background: #424242;
+      color: white;
+      width: 100%;
+    }
+
+    .action-btn {
+      background: #eee;
+      color: #333;
+    }
+
+    .result-card {
+      background: #f8f7f5;
+      border-radius: 12px;
+      padding: 17px;
+      margin-bottom: 13px;
+    }
+
+    .result-label {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .result-value {
+      font-size: 23px;
+      font-weight: 700;
+      margin-top: 5px;
+      color: #424242;
+      overflow-wrap: anywhere;
+    }
+
+    .result-highlight { background: #f1eee9; }
+
+    .error-message {
+      color: #c0392b;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    .info-section {
+      margin-top: 35px;
+      line-height: 1.7;
+    }
+
+    .small-note {
+      color: #666;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    .result-actions {
+      margin-top: 20px;
+    }
+
+    @media (max-width: 700px) {
+      .calculator-grid { grid-template-columns: 1fr; }
+      .calculator-wrap { padding: 14px; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="calculator-wrap">
+
+    <header class="calculator-header">
+      <h1>Break-Even Calculator</h1>
+      <p>Find how many units you need to sell to cover your business costs.</p>
+    </header>
+
+    <div class="calculator-grid">
+
+      <section class="calculator-panel">
+        <h2>Enter Business Details</h2>
+
+        <div class="field">
+          <label for="fixedCosts">Total Fixed Costs (₹)</label>
+          <input type="number" id="fixedCosts" value="100000" min="0" step="any">
+          <small>Rent, salaries, insurance and other fixed costs.</small>
+        </div>
+
+        <div class="field">
+          <label for="variableCost">Variable Cost per Unit (₹)</label>
+          <input type="number" id="variableCost" value="200" min="0" step="any">
+          <small>Cost incurred for producing or selling one unit.</small>
+        </div>
+
+        <div class="field">
+          <label for="sellingPrice">Selling Price per Unit (₹)</label>
+          <input type="number" id="sellingPrice" value="500" min="0" step="any">
+          <small>Amount received for selling one unit.</small>
+        </div>
+
+        <div class="field">
+          <label for="expectedUnits">Expected Sales Units</label>
+          <input type="number" id="expectedUnits" value="500" min="0" step="1">
+          <small>Expected number of units you plan to sell.</small>
+        </div>
+
+        <button class="calculate-btn" id="calculateBtn" type="button">
+          Calculate Break-Even
+        </button>
+
+        <p id="errorMessage" class="error-message" role="alert" aria-live="polite"></p>
+
+        <p class="small-note">
+          Enter all costs and prices in Indian Rupees. If a cost does not apply,
+          enter zero.
+        </p>
+      </section>
+
+      <section class="calculator-panel">
+        <h2>Break-Even Results</h2>
+
+        <div class="result-card">
+          <div class="result-label">Contribution per Unit</div>
+          <div class="result-value" id="contribution">₹300.00</div>
+        </div>
+
+        <div class="result-card result-highlight">
+          <div class="result-label">Break-Even Units (Exact)</div>
+          <div class="result-value" id="breakEvenUnits">333.33 units</div>
+        </div>
+
+        <div class="result-card">
+          <div class="result-label">Minimum Whole Units to Break Even</div>
+          <div class="result-value" id="wholeUnits">334 units</div>
+        </div>
+
+        <div class="result-card">
+          <div class="result-label">Break-Even Revenue</div>
+          <div class="result-value" id="breakEvenRevenue">₹1,66,666.67</div>
+        </div>
+
+        <div class="result-card">
+          <div class="result-label">Expected Profit / Loss</div>
+          <div class="result-value" id="expectedProfit">₹50,000.00</div>
+        </div>
+
+        <div class="result-card">
+          <div class="result-label">Margin of Safety</div>
+          <div class="result-value" id="safetyMargin">33.33%</div>
+        </div>
+
+        <div class="result-actions">
+          <button class="action-btn" id="copyBtn" type="button">Copy Results</button>
+          <button class="action-btn" id="downloadBtn" type="button">Download CSV</button>
+        </div>
+      </section>
+
+    </div>
+
+    <section class="info-section">
+      <h2>What is Break-Even Analysis?</h2>
+
+      <p>
+        Break-even analysis helps a business determine the number of units
+        it must sell to cover all fixed and variable costs. At this point,
+        the business makes neither a profit nor a loss.
+      </p>
+
+      <h3>Contribution per Unit</h3>
+      <p><strong>Contribution = Selling Price − Variable Cost per Unit</strong></p>
+
+      <h3>Break-Even Units</h3>
+      <p><strong>Break-Even Units = Fixed Costs ÷ Contribution per Unit</strong></p>
+
+      <h3>Break-Even Revenue</h3>
+      <p><strong>Break-Even Revenue = Break-Even Units × Selling Price</strong></p>
+
+      <h3>Expected Profit / Loss</h3>
+      <p>
+        <strong>
+          Expected Profit = (Contribution per Unit × Expected Sales Units) − Fixed Costs
+        </strong>
+      </p>
+
+      <h3>Margin of Safety</h3>
+      <p>
+        <strong>
+          Margin of Safety = ((Expected Sales Units − Break-Even Units) ÷ Expected Sales Units) × 100
+        </strong>
+      </p>
+
+      <p>
+        This calculator uses a simplified break-even model. It assumes
+        constant selling prices and variable costs per unit. Taxes,
+        changing costs and multiple product lines are not included.
+      </p>
+    </section>
+
+  </main>
+
+  <script src="../assets/js/common.js"></script>
+
+  <script>
+    let latestResults = null;
+
+    function formatCurrency(value) {
+      return (value < 0 ? "-₹" : "₹") +
+        Math.abs(value).toLocaleString("en-IN", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+    }
+
+    function formatNumber(value, digits = 2) {
+      return value.toLocaleString("en-IN", {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      });
+    }
+
+    function calculateBreakEven() {
+      const ids = [
+        "fixedCosts",
+        "variableCost",
+        "sellingPrice",
+        "expectedUnits"
+      ];
+
+      const inputs = ids.map(id => document.getElementById(id));
+      const values = inputs.map(input => Number(input.value));
+      const error = document.getElementById("errorMessage");
+
+      if (
+        inputs.some(input => input.value.trim() === "") ||
+        values.some(value => !Number.isFinite(value) || value < 0) ||
+        !Number.isInteger(values[3])
+      ) {
+        error.textContent =
+          "Enter valid non-negative amounts and a whole number of expected units.";
+        latestResults = null;
+        return;
+      }
+
+      const [
+        fixedCosts,
+        variableCost,
+        sellingPrice,
+        expectedUnits
+      ] = values;
+
+      const contribution = sellingPrice - variableCost;
+
+      if (contribution <= 0 && fixedCosts > 0) {
+        error.textContent =
+          "Selling price must be greater than variable cost to calculate a break-even point.";
+        latestResults = null;
+        return;
+      }
+
+      error.textContent = "";
+
+      let breakEvenUnits;
+      let wholeUnits;
+      let breakEvenRevenue;
+
+      if (fixedCosts === 0) {
+        breakEvenUnits = 0;
+        wholeUnits = 0;
+        breakEvenRevenue = 0;
+      } else {
+        breakEvenUnits = fixedCosts / contribution;
+        wholeUnits = Math.ceil(breakEvenUnits);
+        breakEvenRevenue = breakEvenUnits * sellingPrice;
+      }
+
+      const expectedProfit =
+        (contribution * expectedUnits) - fixedCosts;
+
+      const expectedRevenue = sellingPrice * expectedUnits;
+
+      const safetyUnits = expectedUnits - breakEvenUnits;
+
+      const safetyMargin = expectedUnits > 0
+        ? (safetyUnits / expectedUnits) * 100
+        : null;
+
+      latestResults = {
+        fixedCosts,
+        variableCost,
+        sellingPrice,
+        expectedUnits,
+        contribution,
+        breakEvenUnits,
+        wholeUnits,
+        breakEvenRevenue,
+        expectedProfit,
+        expectedRevenue,
+        safetyUnits,
+        safetyMargin
+      };
+
+      document.getElementById("contribution").textContent =
+        formatCurrency(contribution);
+
+      document.getElementById("breakEvenUnits").textContent =
+        formatNumber(breakEvenUnits) + " units";
+
+      document.getElementById("wholeUnits").textContent =
+        wholeUnits.toLocaleString("en-IN") + " units";
+
+      document.getElementById("breakEvenRevenue").textContent =
+        formatCurrency(breakEvenRevenue);
+
+      document.getElementById("expectedProfit").textContent =
+        formatCurrency(expectedProfit);
+
+      document.getElementById("expectedProfit").style.color =
+        expectedProfit < 0 ? "#c0392b" : "#424242";
+
+      document.getElementById("safetyMargin").textContent =
+        safetyMargin === null ? "N/A" : formatNumber(safetyMargin) + "%";
+    }
+
+    document.getElementById("calculateBtn")
+      .addEventListener("click", calculateBreakEven);
+
+    document.querySelectorAll(
+      "#fixedCosts, #variableCost, #sellingPrice, #expectedUnits"
+    ).forEach(input => {
+      input.addEventListener("input", calculateBreakEven);
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      if (!latestResults) {
+        document.getElementById("errorMessage").textContent =
+          "Please enter valid details first.";
+        return;
+      }
+
+      const r = latestResults;
+
+      const text =
+        "Break-Even Calculator Results\n" +
+        "Fixed Costs: " + formatCurrency(r.fixedCosts) + "\n" +
+        "Variable Cost per Unit: " + formatCurrency(r.variableCost) + "\n" +
+        "Selling Price per Unit: " + formatCurrency(r.sellingPrice) + "\n" +
+        "Expected Sales Units: " + r.expectedUnits + "\n" +
+        "Contribution per Unit: " + formatCurrency(r.contribution) + "\n" +
+        "Break-Even Units: " + formatNumber(r.breakEvenUnits) + "\n" +
+        "Minimum Whole Units: " + r.wholeUnits + "\n" +
+        "Break-Even Revenue: " + formatCurrency(r.breakEvenRevenue) + "\n" +
+        "Expected Profit / Loss: " + formatCurrency(r.expectedProfit) + "\n" +
+        "Margin of Safety: " +
+        (r.safetyMargin === null ? "N/A" : formatNumber(r.safetyMargin) + "%");
+
+      try {
+        await navigator.clipboard.writeText(text);
+        document.getElementById("copyBtn").textContent = "Copied!";
+      } catch {
+        document.getElementById("errorMessage").textContent =
+          "Copy failed. Please use a supported browser.";
+      }
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      if (!latestResults) {
+        document.getElementById("errorMessage").textContent =
+          "Please enter valid details first.";
+        return;
+      }
+
+      const r = latestResults;
+
+      const rows = [
+        ["Metric", "Value"],
+        ["Fixed Costs", r.fixedCosts.toFixed(2)],
+        ["Variable Cost per Unit", r.variableCost.toFixed(2)],
+        ["Selling Price per Unit", r.sellingPrice.toFixed(2)],
+        ["Expected Sales Units", r.expectedUnits],
+        ["Contribution per Unit", r.contribution.toFixed(2)],
+        ["Break-Even Units (Exact)", r.breakEvenUnits.toFixed(4)],
+        ["Minimum Whole Units", r.wholeUnits],
+        ["Break-Even Revenue", r.breakEvenRevenue.toFixed(2)],
+        ["Expected Revenue", r.expectedRevenue.toFixed(2)],
+        ["Expected Profit / Loss", r.expectedProfit.toFixed(2)],
+        ["Margin of Safety", r.safetyMargin === null ? "N/A" : r.safetyMargin.toFixed(2) + "%"]
+      ];
+
+      const csv = rows.map(row =>
+        row.map(value =>
+          '"' + String(value).replace(/"/g, '""') + '"'
+        ).join(",")
+      ).join("\n");
+
+      const blob = new Blob(["\uFEFF" + csv], {
+        type: "text/csv;charset=utf-8;"
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "break-even-calculator-results.csv";
+      link.click();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    calculateBreakEven();
+  </script>
+</body>
+</html>
