@@ -1,0 +1,400 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compress PDF - BusinessTools</title>
+<meta name="description" content="Reduce PDF file size with adjustable image quality. Preview and download the optimized PDF.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#252525;font-family:Arial,sans-serif}
+.container{max-width:950px;margin:35px auto;padding:20px}
+.header{text-align:center;margin-bottom:28px}
+.header h1{font-size:30px;margin:0 0 10px}
+.header p{color:#666;margin:0}
+.panel{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:24px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 17px}
+.upload{border:2px dashed #b9a18f;border-radius:10px;padding:28px;text-align:center;background:#fcfaf8}
+.upload input{max-width:100%;margin-top:14px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.field label{display:block;font-size:14px;font-weight:600;margin-bottom:7px}
+.field select{width:100%;padding:11px;border:1px solid #ccc;border-radius:7px;font-size:14px;background:#fff}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button{border:0;border-radius:7px;padding:12px 18px;background:#424242;color:#fff;cursor:pointer;font-size:14px}
+button.primary{background:#ad7254}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{font-size:14px;color:#555;margin-top:13px;white-space:pre-wrap;line-height:1.5}
+.error{color:#b42318}
+.success{color:#18794e}
+.note{font-size:13px;color:#777;line-height:1.6}
+.warning{background:#fff8e9;border:1px solid #f0d9a8;padding:13px;border-radius:8px;font-size:13px;line-height:1.6;color:#75551b;margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.stat{background:#f5f3f1;padding:14px;border-radius:8px}
+.stat strong{display:block;font-size:21px;margin-bottom:5px;overflow-wrap:anywhere}
+.preview{width:100%;height:600px;border:1px solid #ddd;border-radius:8px}
+.hidden{display:none}
+.progress{height:9px;background:#eee;border-radius:20px;overflow:hidden;margin-top:15px}
+.progress-bar{height:100%;width:0;background:#ad7254;transition:width .2s}
+@media(max-width:600px){
+.container{margin:12px auto;padding:12px}
+.panel{padding:16px}
+.header h1{font-size:25px}
+.fields{grid-template-columns:1fr}
+.stats{grid-template-columns:1fr}
+.preview{height:450px}
+}
+</style>
+</head>
+<body>
+<main class="container">
+
+<header class="header">
+<h1>Compress PDF</h1>
+<p>Optimize PDF file size with adjustable image quality.</p>
+</header>
+
+<section class="panel">
+<h2>1. Upload PDF</h2>
+<div class="upload">
+<strong>Select your PDF file</strong><br>
+<input type="file" id="pdfFile" accept="application/pdf">
+<p class="note">Maximum file size: 25 MB | Maximum pages: 50</p>
+</div>
+<div id="status" class="status">Choose a PDF file to get started.</div>
+</section>
+
+<section class="panel hidden" id="settingsPanel">
+<h2>2. Compression Settings</h2>
+
+<div class="fields">
+<div class="field">
+<label for="quality">Image quality</label>
+<select id="quality">
+<option value="0.40">High compression - Lower quality</option>
+<option value="0.60" selected>Recommended - Balanced</option>
+<option value="0.80">Low compression - Better quality</option>
+</select>
+</div>
+
+<div class="field">
+<label for="resolution">Resolution</label>
+<select id="resolution">
+<option value="1">Low - 72 DPI approx.</option>
+<option value="1.5" selected>Medium - 108 DPI approx.</option>
+<option value="2">High - 144 DPI approx.</option>
+</select>
+</div>
+</div>
+
+<div class="warning">
+<strong>Important:</strong> This method converts each PDF page into an image. Text will no longer be selectable or searchable. Forms, hyperlinks, signatures and interactive elements will not be preserved. Keep your original PDF.
+</div>
+
+<div class="actions">
+<button class="primary" id="compressBtn">Compress PDF & Preview</button>
+</div>
+
+<div id="progressWrap" class="hidden">
+<div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+<div id="progressText" class="status">Preparing...</div>
+</div>
+</section>
+
+<section class="panel hidden" id="resultPanel">
+<h2>3. Compression Result</h2>
+
+<div class="stats">
+<div class="stat">
+<strong id="originalSize">-</strong>
+Original size
+</div>
+<div class="stat">
+<strong id="compressedSize">-</strong>
+New PDF size
+</div>
+<div class="stat">
+<strong id="saving">-</strong>
+Size change
+</div>
+</div>
+
+<div id="resultStatus" class="status"></div>
+
+<iframe id="preview" class="preview" title="Compressed PDF preview"></iframe>
+
+<div class="actions">
+<button class="primary" id="downloadBtn">Download Compressed PDF</button>
+<button id="resetBtn">Start Again</button>
+</div>
+</section>
+
+</main>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const fileInput = document.getElementById("pdfFile");
+const statusBox = document.getElementById("status");
+const settingsPanel = document.getElementById("settingsPanel");
+const resultPanel = document.getElementById("resultPanel");
+const compressBtn = document.getElementById("compressBtn");
+
+let originalBytes = null;
+let originalFileSize = 0;
+let outputBlob = null;
+let outputUrl = null;
+let operationId = 0;
+
+function setStatus(message,type=""){
+  statusBox.textContent = message;
+  statusBox.className = "status " + type;
+}
+
+function formatBytes(bytes){
+  if(bytes < 1024) return bytes + " B";
+  if(bytes < 1024*1024) return (bytes/1024).toFixed(1)+" KB";
+  return (bytes/(1024*1024)).toFixed(2)+" MB";
+}
+
+function updateProgress(percent,message){
+  document.getElementById("progressBar").style.width = percent+"%";
+  document.getElementById("progressText").textContent = message;
+}
+
+function canvasToJpeg(canvas,quality){
+  return new Promise((resolve,reject)=>{
+    canvas.toBlob(blob=>{
+      if(blob) resolve(blob);
+      else reject(new Error("Could not encode page image."));
+    },"image/jpeg",quality);
+  });
+}
+
+fileInput.addEventListener("change",async()=>{
+  const currentOperation = ++operationId;
+  const file = fileInput.files[0];
+
+  settingsPanel.classList.add("hidden");
+  resultPanel.classList.add("hidden");
+  originalBytes = null;
+  outputBlob = null;
+
+  if(outputUrl) URL.revokeObjectURL(outputUrl);
+  outputUrl = null;
+
+  if(!file) return;
+
+  if(file.type !== "application/pdf" &&
+     !file.name.toLowerCase().endsWith(".pdf")){
+    setStatus("Please select a valid PDF file.","error");
+    return;
+  }
+
+  if(file.size > 25*1024*1024){
+    setStatus("File is larger than 25 MB. Please choose a smaller PDF.","error");
+    return;
+  }
+
+  setStatus("Checking PDF...");
+
+  try{
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if(currentOperation !== operationId) return;
+
+    const pdf = await pdfjsLib.getDocument({
+      data:bytes.slice()
+    }).promise;
+
+    if(currentOperation !== operationId) return;
+
+    if(pdf.numPages < 1 || pdf.numPages > 50){
+      setStatus("This tool supports PDFs with 1 to 50 pages.","error");
+      return;
+    }
+
+    originalBytes = bytes;
+    originalFileSize = file.size;
+
+    setStatus(
+      "PDF loaded successfully. Pages: "+pdf.numPages+
+      " | Original size: "+formatBytes(file.size),
+      "success"
+    );
+
+    settingsPanel.classList.remove("hidden");
+
+  }catch(error){
+    console.error(error);
+    if(currentOperation !== operationId) return;
+    setStatus("Could not read this PDF. It may be damaged or password-protected.","error");
+  }
+});
+
+compressBtn.addEventListener("click",async()=>{
+  if(!originalBytes) return;
+
+  const currentOperation = operationId;
+  const quality = Number(document.getElementById("quality").value);
+  const scale = Number(document.getElementById("resolution").value);
+
+  compressBtn.disabled = true;
+  compressBtn.textContent = "Processing...";
+  resultPanel.classList.add("hidden");
+  document.getElementById("progressWrap").classList.remove("hidden");
+  updateProgress(0,"Opening PDF...");
+
+  try{
+    const sourcePdf = await pdfjsLib.getDocument({
+      data:originalBytes.slice()
+    }).promise;
+
+    if(currentOperation !== operationId) return;
+
+    const {PDFDocument} = PDFLib;
+    const outputPdf = await PDFDocument.create();
+
+    for(let i=1;i<=sourcePdf.numPages;i++){
+      if(currentOperation !== operationId) return;
+
+      updateProgress(
+        Math.round(((i-1)/sourcePdf.numPages)*90),
+        "Processing page "+i+" of "+sourcePdf.numPages+"..."
+      );
+
+      const sourcePage = await sourcePdf.getPage(i);
+      const originalViewport = sourcePage.getViewport({scale:1});
+      const renderViewport = sourcePage.getViewport({scale});
+
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+
+      canvas.width = Math.ceil(renderViewport.width);
+      canvas.height = Math.ceil(renderViewport.height);
+
+      await sourcePage.render({
+        canvasContext:context,
+        viewport:renderViewport
+      }).promise;
+
+      const jpegBlob = await canvasToJpeg(canvas,quality);
+      const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+
+      const embeddedImage = await outputPdf.embedJpg(jpegBytes);
+
+      const page = outputPdf.addPage([
+        originalViewport.width,
+        originalViewport.height
+      ]);
+
+      page.drawImage(embeddedImage,{
+        x:0,
+        y:0,
+        width:originalViewport.width,
+        height:originalViewport.height
+      });
+
+      canvas.width = 1;
+      canvas.height = 1;
+    }
+
+    if(currentOperation !== operationId) return;
+
+    updateProgress(95,"Building optimized PDF...");
+
+    const resultBytes = await outputPdf.save();
+    outputBlob = new Blob([resultBytes],{
+      type:"application/pdf"
+    });
+
+    if(outputUrl) URL.revokeObjectURL(outputUrl);
+    outputUrl = URL.createObjectURL(outputBlob);
+
+    const newSize = outputBlob.size;
+    const difference = originalFileSize-newSize;
+    const percentage = (difference/originalFileSize)*100;
+
+    document.getElementById("originalSize").textContent =
+      formatBytes(originalFileSize);
+    document.getElementById("compressedSize").textContent =
+      formatBytes(newSize);
+
+    if(difference > 0){
+      document.getElementById("saving").textContent =
+        percentage.toFixed(1)+"% smaller";
+    }else if(difference < 0){
+      document.getElementById("saving").textContent =
+        Math.abs(percentage).toFixed(1)+"% larger";
+    }else{
+      document.getElementById("saving").textContent = "No change";
+    }
+
+    document.getElementById("preview").src = outputUrl;
+
+    const resultMessage = difference > 0
+      ? "File size reduced by "+formatBytes(difference)+"."
+      : difference < 0
+        ? "The new PDF is larger by "+formatBytes(Math.abs(difference))+". Try lower image quality or resolution."
+        : "The file size did not change.";
+
+    document.getElementById("resultStatus").textContent =
+      "Processing complete. "+resultMessage+
+      " Review the preview before downloading.";
+
+    document.getElementById("resultStatus").className =
+      "status "+(difference>0?"success":"");
+
+    resultPanel.classList.remove("hidden");
+    updateProgress(100,"Completed.");
+    resultPanel.scrollIntoView({behavior:"smooth"});
+
+  }catch(error){
+    console.error(error);
+
+    if(currentOperation === operationId){
+      document.getElementById("progressText").textContent =
+        "Compression failed. The PDF may be too complex or unsupported.";
+      alert("Could not process this PDF. Try a smaller or simpler PDF.");
+    }
+  }finally{
+    if(currentOperation === operationId){
+      compressBtn.disabled = false;
+      compressBtn.textContent = "Compress PDF & Preview";
+    }
+  }
+});
+
+document.getElementById("downloadBtn").addEventListener("click",()=>{
+  if(!outputBlob || !outputUrl) return;
+
+  const link = document.createElement("a");
+  link.href = outputUrl;
+  link.download = "compressed-document.pdf";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+});
+
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  operationId++;
+  fileInput.value = "";
+  originalBytes = null;
+  originalFileSize = 0;
+  outputBlob = null;
+
+  if(outputUrl) URL.revokeObjectURL(outputUrl);
+  outputUrl = null;
+
+  settingsPanel.classList.add("hidden");
+  resultPanel.classList.add("hidden");
+  document.getElementById("progressWrap").classList.add("hidden");
+  updateProgress(0,"Preparing...");
+  setStatus("Choose a PDF file to get started.");
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+</script>
+</body>
+</html>
