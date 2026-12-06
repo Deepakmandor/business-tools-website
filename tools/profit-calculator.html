@@ -1,1 +1,461 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Free Profit Calculator. Calculate revenue, expenses, gross profit, net profit and profit margins for your business.">
+  <title>Profit Calculator | BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+
+  <style>
+    .calculator-wrap {
+      max-width: 1050px;
+      margin: 45px auto;
+      padding: 24px;
+    }
+
+    .calculator-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .calculator-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .calculator-panel {
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border-color, #e5e7eb);
+      border-radius: 16px;
+      padding: 26px;
+    }
+
+    .field { margin-bottom: 20px; }
+
+    .field label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #d1d5db;
+      border-radius: 9px;
+      font-size: 16px;
+      box-sizing: border-box;
+      background: white;
+    }
+
+    .field input:focus {
+      outline: 2px solid #ad7254;
+      border-color: #ad7254;
+    }
+
+    .field small {
+      display: block;
+      color: #777;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .calculate-btn, .action-btn {
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 600;
+      margin: 5px 5px 5px 0;
+    }
+
+    .calculate-btn {
+      background: #424242;
+      color: white;
+      width: 100%;
+    }
+
+    .action-btn {
+      background: #eee;
+      color: #333;
+    }
+
+    .result-card {
+      background: #f8f7f5;
+      border-radius: 12px;
+      padding: 17px;
+      margin-bottom: 13px;
+    }
+
+    .result-label {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .result-value {
+      font-size: 23px;
+      font-weight: 700;
+      margin-top: 5px;
+      color: #424242;
+      overflow-wrap: anywhere;
+    }
+
+    .result-highlight { background: #f1eee9; }
+
+    .error-message {
+      color: #c0392b;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    .info-section {
+      margin-top: 35px;
+      line-height: 1.7;
+    }
+
+    .small-note {
+      color: #666;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 700px) {
+      .calculator-grid { grid-template-columns: 1fr; }
+      .calculator-wrap { padding: 14px; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="calculator-wrap">
+
+    <header class="calculator-header">
+      <h1>Profit Calculator</h1>
+      <p>Calculate your business revenue, expenses, gross profit and net profit.</p>
+    </header>
+
+    <div class="calculator-grid">
+
+      <section class="calculator-panel">
+        <h2>Enter Business Details</h2>
+
+        <div class="field">
+          <label for="revenue">Total Revenue / Sales (₹)</label>
+          <input type="number" id="revenue" value="500000" min="0" step="any">
+          <small>Total income generated from sales.</small>
+        </div>
+
+        <div class="field">
+          <label for="costOfGoods">Cost of Goods Sold (₹)</label>
+          <input type="number" id="costOfGoods" value="250000" min="0" step="any">
+          <small>Direct cost of products or services sold.</small>
+        </div>
+
+        <div class="field">
+          <label for="operatingExpenses">Operating Expenses (₹)</label>
+          <input type="number" id="operatingExpenses" value="100000" min="0" step="any">
+          <small>Rent, salaries, utilities, marketing and other operating costs.</small>
+        </div>
+
+        <div class="field">
+          <label for="otherExpenses">Other Expenses (₹)</label>
+          <input type="number" id="otherExpenses" value="10000" min="0" step="any">
+          <small>Additional expenses not included above.</small>
+        </div>
+
+        <div class="field">
+          <label for="otherIncome">Other Income (₹)</label>
+          <input type="number" id="otherIncome" value="0" min="0" step="any">
+          <small>Additional income apart from sales.</small>
+        </div>
+
+        <button class="calculate-btn" id="calculateBtn" type="button">
+          Calculate Profit
+        </button>
+
+        <p id="errorMessage" class="error-message" role="alert" aria-live="polite"></p>
+
+        <p class="small-note">
+          Enter all amounts in Indian Rupees. If a category does not apply,
+          enter zero.
+        </p>
+      </section>
+
+      <section class="calculator-panel">
+        <h2>Profit Results</h2>
+
+        <div class="result-card">
+          <div class="result-label">Total Revenue</div>
+          <div class="result-value" id="resultRevenue">₹5,00,000.00</div>
+        </div>
+
+        <div class="result-card">
+          <div class="result-label">Total Expenses</div>
+          <div class="result-value" id="totalExpenses">₹3,60,000.00</div>
+        </div>
+
+        <div class="result-card">
+          <div class="result-label">Gross Profit</div>
+          <div class="result-value" id="grossProfit">₹2,50,000.00</div>
+        </div>
+
+        <div class="result-card">
+          <div class="result-label">Gross Profit Margin</div>
+          <div class="result-value" id="grossMargin">50.00%</div>
+        </div>
+
+        <div class="result-card result-highlight">
+          <div class="result-label">Net Profit / Loss</div>
+          <div class="result-value" id="netProfit">₹1,40,000.00</div>
+        </div>
+
+        <div class="result-card">
+          <div class="result-label">Net Profit Margin</div>
+          <div class="result-value" id="netMargin">28.00%</div>
+        </div>
+
+        <div class="result-actions">
+          <button class="action-btn" id="copyBtn" type="button">
+            Copy Results
+          </button>
+          <button class="action-btn" id="downloadBtn" type="button">
+            Download CSV
+          </button>
+        </div>
+      </section>
+
+    </div>
+
+    <section class="info-section">
+      <h2>What is Business Profit?</h2>
+
+      <p>
+        Business profit is the amount remaining after deducting relevant
+        business costs and expenses from revenue.
+      </p>
+
+      <h3>Gross Profit Formula</h3>
+      <p><strong>Gross Profit = Revenue − Cost of Goods Sold</strong></p>
+
+      <h3>Gross Profit Margin</h3>
+      <p><strong>Gross Margin = (Gross Profit ÷ Revenue) × 100</strong></p>
+
+      <h3>Net Profit Formula</h3>
+      <p>
+        <strong>
+          Net Profit = Gross Profit − Operating Expenses − Other Expenses + Other Income
+        </strong>
+      </p>
+
+      <h3>Net Profit Margin</h3>
+      <p><strong>Net Margin = (Net Profit ÷ Revenue) × 100</strong></p>
+
+      <p>
+        This calculator provides a basic business estimate. It does not
+        automatically calculate income tax, GST, depreciation, interest
+        or other accounting adjustments unless included in the entered figures.
+      </p>
+    </section>
+
+  </main>
+
+  <script src="../assets/js/common.js"></script>
+
+  <script>
+    let latestResults = null;
+
+    function formatCurrency(value) {
+      return (value < 0 ? "-₹" : "₹") +
+        Math.abs(value).toLocaleString("en-IN", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+    }
+
+    function formatPercentage(value) {
+      return value.toFixed(2) + "%";
+    }
+
+    function calculateProfit() {
+      const revenueInput = document.getElementById("revenue");
+      const costInput = document.getElementById("costOfGoods");
+      const operatingInput = document.getElementById("operatingExpenses");
+      const otherExpensesInput = document.getElementById("otherExpenses");
+      const otherIncomeInput = document.getElementById("otherIncome");
+
+      const error = document.getElementById("errorMessage");
+
+      const inputs = [
+        revenueInput,
+        costInput,
+        operatingInput,
+        otherExpensesInput,
+        otherIncomeInput
+      ];
+
+      const values = inputs.map(input => Number(input.value));
+
+      if (inputs.some(input => input.value.trim() === "") ||
+          values.some(value => !Number.isFinite(value) || value < 0)) {
+        error.textContent = "Please enter valid non-negative amounts in all fields.";
+        latestResults = null;
+        return;
+      }
+
+      const [
+        revenue,
+        costOfGoods,
+        operatingExpenses,
+        otherExpenses,
+        otherIncome
+      ] = values;
+
+      if (costOfGoods > revenue) {
+        error.textContent =
+          "Cost of Goods Sold cannot be greater than total revenue.";
+        latestResults = null;
+        return;
+      }
+
+      error.textContent = "";
+
+      const grossProfit = revenue - costOfGoods;
+
+      const totalExpenses =
+        costOfGoods + operatingExpenses + otherExpenses;
+
+      const netProfit =
+        grossProfit - operatingExpenses - otherExpenses + otherIncome;
+
+      const grossMargin =
+        revenue > 0 ? (grossProfit / revenue) * 100 : 0;
+
+      const netMargin =
+        revenue > 0 ? (netProfit / revenue) * 100 : 0;
+
+      latestResults = {
+        revenue,
+        costOfGoods,
+        operatingExpenses,
+        otherExpenses,
+        otherIncome,
+        totalExpenses,
+        grossProfit,
+        grossMargin,
+        netProfit,
+        netMargin
+      };
+
+      document.getElementById("resultRevenue").textContent =
+        formatCurrency(revenue);
+
+      document.getElementById("totalExpenses").textContent =
+        formatCurrency(totalExpenses);
+
+      document.getElementById("grossProfit").textContent =
+        formatCurrency(grossProfit);
+
+      document.getElementById("grossMargin").textContent =
+        formatPercentage(grossMargin);
+
+      document.getElementById("netProfit").textContent =
+        formatCurrency(netProfit);
+
+      document.getElementById("netMargin").textContent =
+        formatPercentage(netMargin);
+
+      document.getElementById("netProfit").style.color =
+        netProfit < 0 ? "#c0392b" : "#424242";
+    }
+
+    document.getElementById("calculateBtn")
+      .addEventListener("click", calculateProfit);
+
+    document.querySelectorAll(
+      "#revenue, #costOfGoods, #operatingExpenses, #otherExpenses, #otherIncome"
+    ).forEach(input => {
+      input.addEventListener("input", calculateProfit);
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      if (!latestResults) {
+        document.getElementById("errorMessage").textContent =
+          "Please enter valid details first.";
+        return;
+      }
+
+      const r = latestResults;
+
+      const text =
+        "Profit Calculator Results\n" +
+        "Revenue: " + formatCurrency(r.revenue) + "\n" +
+        "Cost of Goods Sold: " + formatCurrency(r.costOfGoods) + "\n" +
+        "Operating Expenses: " + formatCurrency(r.operatingExpenses) + "\n" +
+        "Other Expenses: " + formatCurrency(r.otherExpenses) + "\n" +
+        "Other Income: " + formatCurrency(r.otherIncome) + "\n" +
+        "Total Expenses: " + formatCurrency(r.totalExpenses) + "\n" +
+        "Gross Profit: " + formatCurrency(r.grossProfit) + "\n" +
+        "Gross Profit Margin: " + formatPercentage(r.grossMargin) + "\n" +
+        "Net Profit / Loss: " + formatCurrency(r.netProfit) + "\n" +
+        "Net Profit Margin: " + formatPercentage(r.netMargin);
+
+      try {
+        await navigator.clipboard.writeText(text);
+        document.getElementById("copyBtn").textContent = "Copied!";
+      } catch {
+        document.getElementById("errorMessage").textContent =
+          "Copy failed. Please use a supported browser.";
+      }
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      if (!latestResults) {
+        document.getElementById("errorMessage").textContent =
+          "Please enter valid details first.";
+        return;
+      }
+
+      const r = latestResults;
+
+      const rows = [
+        ["Metric", "Value"],
+        ["Revenue", r.revenue.toFixed(2)],
+        ["Cost of Goods Sold", r.costOfGoods.toFixed(2)],
+        ["Operating Expenses", r.operatingExpenses.toFixed(2)],
+        ["Other Expenses", r.otherExpenses.toFixed(2)],
+        ["Other Income", r.otherIncome.toFixed(2)],
+        ["Total Expenses", r.totalExpenses.toFixed(2)],
+        ["Gross Profit", r.grossProfit.toFixed(2)],
+        ["Gross Profit Margin", formatPercentage(r.grossMargin)],
+        ["Net Profit / Loss", r.netProfit.toFixed(2)],
+        ["Net Profit Margin", formatPercentage(r.netMargin)]
+      ];
+
+      const csv = rows.map(row =>
+        row.map(value =>
+          '"' + String(value).replace(/"/g, '""') + '"'
+        ).join(",")
+      ).join("\n");
+
+      const blob = new Blob(["\uFEFF" + csv], {
+        type: "text/csv;charset=utf-8;"
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "profit-calculator-results.csv";
+      link.click();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    calculateProfit();
+  </script>
+</body>
+</html>
