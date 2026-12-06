@@ -1,0 +1,517 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Free Text to Slug Converter. Convert titles and text into clean, SEO-friendly URL slugs instantly.">
+  <title>Text to Slug Converter - BusinessTools</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #f5f5f5;
+      color: #333;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: 30px auto;
+      padding: 28px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.06);
+    }
+
+    h1 { margin-top: 0; color: #424242; }
+
+    p { color: #666; line-height: 1.6; }
+
+    label {
+      display: block;
+      margin: 18px 0 8px;
+      font-weight: bold;
+    }
+
+    textarea, input, select {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      font-size: 15px;
+    }
+
+    textarea {
+      min-height: 130px;
+      resize: vertical;
+      font-family: Arial, sans-serif;
+    }
+
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+      border-color: #ad7254;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 16px;
+    }
+
+    .checkbox-row input {
+      width: auto;
+      accent-color: #ad7254;
+    }
+
+    .checkbox-row label {
+      margin: 0;
+      font-weight: normal;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 7px;
+      background: #ad7254;
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover { opacity: .9; }
+
+    button.secondary { background: #424242; }
+
+    button.light {
+      background: #e8e8e8;
+      color: #333;
+    }
+
+    .result {
+      margin-top: 24px;
+      padding: 18px;
+      background: #fafafa;
+      border: 1px solid #eee;
+      border-radius: 8px;
+    }
+
+    .slug-output {
+      padding: 14px;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 7px;
+      font-family: Consolas, monospace;
+      font-size: 15px;
+      overflow-wrap: anywhere;
+      min-height: 48px;
+    }
+
+    .preview-label {
+      margin-top: 16px;
+      font-size: 13px;
+      color: #666;
+    }
+
+    .url-preview {
+      margin-top: 7px;
+      padding: 12px;
+      background: #f2f2f2;
+      border-radius: 6px;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .status {
+      display: none;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    .success {
+      display: block;
+      background: #e8f5e9;
+      color: #246b2b;
+    }
+
+    .error {
+      display: block;
+      background: #ffebee;
+      color: #b71c1c;
+    }
+
+    .note {
+      margin-top: 22px;
+      padding: 14px;
+      background: #fff8f3;
+      border-left: 4px solid #ad7254;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .container { margin: 10px auto; padding: 18px; }
+      .options { grid-template-columns: 1fr; }
+      button { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <h1>Text to Slug Converter</h1>
+
+    <p>
+      Convert titles, headings and text into clean,
+      SEO-friendly URL slugs. Customize separators,
+      letter case and special character handling.
+    </p>
+
+    <label for="textInput">Enter Your Text</label>
+
+    <textarea
+      id="textInput"
+      placeholder="Example: Best Business Tools in India!"
+    ></textarea>
+
+    <div class="options">
+      <div>
+        <label for="separator">Word Separator</label>
+        <select id="separator">
+          <option value="-">Hyphen (-)</option>
+          <option value="_">Underscore (_)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="caseOption">Letter Case</label>
+        <select id="caseOption">
+          <option value="lower">Lowercase</option>
+          <option value="upper">Uppercase</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="removeNumbers">
+      <label for="removeNumbers">Remove numbers</label>
+    </div>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="removeStopWords">
+      <label for="removeStopWords">Remove common English words (a, an, the, in, of, etc.)</label>
+    </div>
+
+    <div class="buttons">
+      <button id="convertBtn" type="button">Generate Slug</button>
+      <button id="clearBtn" type="button" class="light">Clear</button>
+    </div>
+
+    <div id="inputStatus" class="status" role="status"></div>
+
+    <section id="resultPanel" class="result" hidden>
+      <label>Generated Slug</label>
+
+      <div id="slugOutput" class="slug-output"></div>
+
+      <div class="preview-label">URL Preview</div>
+      <div id="urlPreview" class="url-preview"></div>
+
+      <div class="buttons">
+        <button id="copyBtn" type="button">Copy Slug</button>
+        <button id="downloadBtn" type="button" class="secondary">
+          Download TXT
+        </button>
+      </div>
+
+      <div id="outputStatus" class="status" role="status"></div>
+    </section>
+
+    <div class="note">
+      <strong>Note:</strong> This tool supports basic Latin text and
+      accented Latin characters. It does not perform Hindi or other
+      non-Latin language transliteration. Always review the generated
+      slug before publishing.
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const textInput = document.getElementById("textInput");
+      const separator = document.getElementById("separator");
+      const caseOption = document.getElementById("caseOption");
+      const removeNumbers = document.getElementById("removeNumbers");
+      const removeStopWords = document.getElementById("removeStopWords");
+
+      const convertBtn = document.getElementById("convertBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const copyBtn = document.getElementById("copyBtn");
+      const downloadBtn = document.getElementById("downloadBtn");
+
+      const resultPanel = document.getElementById("resultPanel");
+      const slugOutput = document.getElementById("slugOutput");
+      const urlPreview = document.getElementById("urlPreview");
+
+      const inputStatus = document.getElementById("inputStatus");
+      const outputStatus = document.getElementById("outputStatus");
+
+      let currentSlug = "";
+
+      const stopWords = new Set([
+        "a", "an", "the", "and", "or", "but",
+        "in", "on", "at", "to", "for", "of",
+        "by", "with", "from", "is", "are"
+      ]);
+
+      function showStatus(element, message, type) {
+        element.textContent = message;
+        element.className = "status " + type;
+      }
+
+      function clearStatus(element) {
+        element.textContent = "";
+        element.className = "status";
+      }
+
+      function generateSlug(text) {
+        let value = text.trim();
+
+        // Normalize accented Latin characters.
+        if (typeof value.normalize === "function") {
+          value = value.normalize("NFKD");
+        }
+
+        // Remove combining accent marks.
+        value = value.replace(/[\u0300-\u036f]/g, "");
+
+        // Convert to lowercase before processing.
+        value = value.toLowerCase();
+
+        // Remove apostrophes without creating extra separators.
+        value = value.replace(/['’]/g, "");
+
+        // Remove characters outside basic Latin letters and numbers.
+        value = value.replace(/[^a-z0-9]+/g, " ");
+
+        // Split into individual words.
+        let words = value.trim().split(/\s+/).filter(Boolean);
+
+        // Remove numbers if selected.
+        if (removeNumbers.checked) {
+          words = words.filter(function (word) {
+            return !/^\d+$/.test(word);
+          });
+        }
+
+        // Remove common English stop words if selected.
+        if (removeStopWords.checked) {
+          words = words.filter(function (word) {
+            return !stopWords.has(word);
+          });
+        }
+
+        let slug = words.join(separator.value);
+
+        if (caseOption.value === "upper") {
+          slug = slug.toUpperCase();
+        }
+
+        return slug;
+      }
+
+      function updateResult() {
+        const text = textInput.value;
+
+        if (!text.trim()) {
+          resultPanel.hidden = true;
+          currentSlug = "";
+          return false;
+        }
+
+        currentSlug = generateSlug(text);
+
+        if (!currentSlug) {
+          resultPanel.hidden = true;
+
+          showStatus(
+            inputStatus,
+            "No valid characters found. Please enter different text.",
+            "error"
+          );
+
+          return false;
+        }
+
+        slugOutput.textContent = currentSlug;
+        urlPreview.textContent =
+          "https://example.com/" + currentSlug;
+
+        resultPanel.hidden = false;
+        return true;
+      }
+
+      convertBtn.addEventListener("click", function () {
+        clearStatus(inputStatus);
+        clearStatus(outputStatus);
+
+        if (!textInput.value.trim()) {
+          resultPanel.hidden = true;
+
+          showStatus(
+            inputStatus,
+            "Please enter some text first.",
+            "error"
+          );
+
+          return;
+        }
+
+        try {
+          if (updateResult()) {
+            showStatus(
+              inputStatus,
+              "Slug generated successfully.",
+              "success"
+            );
+          }
+        } catch (error) {
+          console.error("Slug Converter Error:", error);
+
+          resultPanel.hidden = true;
+
+          showStatus(
+            inputStatus,
+            "Unable to generate slug: " + error.message,
+            "error"
+          );
+        }
+      });
+
+      // Update the output automatically when options change.
+      [separator, caseOption, removeNumbers, removeStopWords]
+        .forEach(function (control) {
+          control.addEventListener("change", function () {
+            clearStatus(inputStatus);
+            clearStatus(outputStatus);
+
+            if (textInput.value.trim()) {
+              updateResult();
+            }
+          });
+        });
+
+      copyBtn.addEventListener("click", async function () {
+        if (!currentSlug) {
+          showStatus(outputStatus, "Generate a slug first.", "error");
+          return;
+        }
+
+        try {
+          await navigator.clipboard.writeText(currentSlug);
+
+          showStatus(
+            outputStatus,
+            "Slug copied successfully.",
+            "success"
+          );
+
+        } catch (error) {
+          showStatus(
+            outputStatus,
+            "Copy failed. Please select and copy the slug manually.",
+            "error"
+          );
+        }
+      });
+
+      downloadBtn.addEventListener("click", function () {
+        if (!currentSlug) {
+          showStatus(outputStatus, "Generate a slug first.", "error");
+          return;
+        }
+
+        try {
+          const blob = new Blob(
+            [currentSlug],
+            { type: "text/plain;charset=utf-8" }
+          );
+
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+
+          link.href = url;
+          link.download = "generated-slug.txt";
+
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 1000);
+
+          showStatus(
+            outputStatus,
+            "Slug file download started.",
+            "success"
+          );
+
+        } catch (error) {
+          console.error("Download Error:", error);
+
+          showStatus(
+            outputStatus,
+            "Unable to download the file.",
+            "error"
+          );
+        }
+      });
+
+      clearBtn.addEventListener("click", function () {
+        textInput.value = "";
+        separator.value = "-";
+        caseOption.value = "lower";
+        removeNumbers.checked = false;
+        removeStopWords.checked = false;
+
+        currentSlug = "";
+        slugOutput.textContent = "";
+        urlPreview.textContent = "";
+
+        resultPanel.hidden = true;
+
+        clearStatus(inputStatus);
+        clearStatus(outputStatus);
+
+        textInput.focus();
+      });
+
+    })();
+  </script>
+</body>
+</html>
