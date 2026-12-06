@@ -1,0 +1,482 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Convert PDF pages to PNG images online. Preview and download individual PNG pages or all images as ZIP.">
+  <title>PDF to PNG - BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+
+  <style>
+    .pdfpng-wrap{max-width:1000px;margin:35px auto;padding:22px;background:#fff;border:1px solid #e5e5e5;border-radius:14px}
+    .pdfpng-wrap h1{text-align:center;margin-bottom:8px}
+    .pdfpng-sub{text-align:center;color:#666;margin-bottom:25px}
+    .pdfpng-label{display:block;font-weight:600;margin:18px 0 8px}
+    .pdfpng-upload{display:block;border:2px dashed #bbb;border-radius:12px;padding:30px 15px;text-align:center;background:#fafafa;cursor:pointer}
+    .pdfpng-upload:hover{border-color:#777}
+    .pdfpng-upload strong{display:block;margin-bottom:7px}
+    .pdfpng-upload span{font-size:13px;color:#777}
+    .pdfpng-upload input{display:none}
+    .pdfpng-file{padding:14px;border:1px solid #e5e5e5;border-radius:9px;margin-top:15px;overflow-wrap:anywhere}
+    .pdfpng-file strong{display:block;margin-bottom:5px}
+    .pdfpng-file span{font-size:13px;color:#777}
+    .pdfpng-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+    .pdfpng-setting select{width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;background:#fff}
+    .pdfpng-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+    .pdfpng-stat{border:1px solid #e5e5e5;border-radius:9px;padding:15px}
+    .pdfpng-stat span{display:block;font-size:13px;color:#777;margin-bottom:7px}
+    .pdfpng-stat strong{font-size:22px;color:#424242}
+    .pdfpng-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+    .pdfpng-actions button{padding:12px 18px;border:0;border-radius:7px;background:#eee;color:#333;font-weight:600;cursor:pointer}
+    .pdfpng-actions button.primary{background:#424242;color:#fff}
+    .pdfpng-actions button:disabled{opacity:.5;cursor:not-allowed}
+    .pdfpng-status{font-size:13px;color:#557b48;margin-top:14px;min-height:20px;line-height:1.5}
+    .pdfpng-error{color:#b42318}
+    .pdfpng-preview-section{margin-top:28px;border-top:1px solid #e5e5e5;padding-top:22px}
+    .pdfpng-preview-section h2{font-size:20px;margin-bottom:8px}
+    .pdfpng-hint{font-size:13px;color:#777;margin-bottom:14px}
+    .pdfpng-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+    .pdfpng-card{border:1px solid #e5e5e5;border-radius:9px;padding:10px;min-width:0}
+    .pdfpng-card img{width:100%;height:190px;object-fit:contain;background:#f5f5f5;border-radius:6px}
+    .pdfpng-card strong{display:block;font-size:13px;margin:9px 0}
+    .pdfpng-card button{width:100%;padding:9px;border:0;border-radius:6px;background:#eee;font-weight:600;cursor:pointer}
+    .pdfpng-placeholder{border:1px dashed #ccc;border-radius:9px;padding:55px 15px;text-align:center;color:#777;background:#fafafa}
+    .pdfpng-note{font-size:13px;color:#777;line-height:1.6;margin-top:20px}
+    .hidden{display:none!important}
+    @media(max-width:600px){
+      .pdfpng-wrap{margin:18px 10px;padding:15px}
+      .pdfpng-settings,.pdfpng-stats{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+
+<body>
+<main class="pdfpng-wrap">
+
+  <h1>PDF to PNG Converter</h1>
+  <p class="pdfpng-sub">Convert PDF pages into PNG images and preview before downloading.</p>
+
+  <label class="pdfpng-label">Upload PDF File</label>
+
+  <label class="pdfpng-upload" for="pdfInput">
+    <strong>Click to upload PDF</strong>
+    <span>Select one PDF document. Maximum size: 25 MB and 100 pages.</span>
+    <input type="file" id="pdfInput" accept=".pdf,application/pdf">
+  </label>
+
+  <div id="fileDetails" class="pdfpng-file hidden">
+    <strong id="fileName"></strong>
+    <span id="fileSize"></span>
+  </div>
+
+  <div class="pdfpng-stats">
+    <div class="pdfpng-stat">
+      <span>Total PDF Pages</span>
+      <strong id="pageCount">0</strong>
+    </div>
+    <div class="pdfpng-stat">
+      <span>Converted PNG Images</span>
+      <strong id="convertedCount">0</strong>
+    </div>
+  </div>
+
+  <div class="pdfpng-settings">
+    <div class="pdfpng-setting">
+      <label class="pdfpng-label" for="scale">Image Resolution</label>
+      <select id="scale">
+        <option value="1">Standard</option>
+        <option value="1.5" selected>High</option>
+        <option value="2">Very High</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="pdfpng-actions">
+    <button type="button" class="primary" id="convertBtn" disabled>Convert & Preview PNGs</button>
+    <button type="button" id="clearBtn">Clear All</button>
+  </div>
+
+  <div class="pdfpng-status" id="status" aria-live="polite"></div>
+
+  <section class="pdfpng-preview-section">
+    <h2>PNG Preview</h2>
+    <p class="pdfpng-hint">All converted pages will appear here. Download individual images or all images together.</p>
+
+    <div id="previewPlaceholder" class="pdfpng-placeholder">
+      <strong>Your converted PNG previews will appear here.</strong>
+      <p>Upload a PDF and click Convert & Preview PNGs.</p>
+    </div>
+
+    <div id="previewGrid" class="pdfpng-grid"></div>
+
+    <div class="pdfpng-actions">
+      <button type="button" class="primary" id="downloadZipBtn" disabled>Download All PNGs (ZIP)</button>
+    </div>
+  </section>
+
+  <p class="pdfpng-note">
+    Privacy: PDF pages are processed locally in your browser. Your document is not uploaded to our server.
+    Password-protected PDFs may not be supported. Internet access is required to load the PDF and ZIP libraries.
+    PNG files may be larger than JPG files.
+  </p>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+(() => {
+  const pdfInput = document.getElementById("pdfInput");
+  const convertBtn = document.getElementById("convertBtn");
+  const downloadZipBtn = document.getElementById("downloadZipBtn");
+  const previewGrid = document.getElementById("previewGrid");
+  const placeholder = document.getElementById("previewPlaceholder");
+  const status = document.getElementById("status");
+
+  const MAX_SIZE = 25 * 1024 * 1024;
+  const MAX_PAGES = 100;
+
+  let selectedFile = null;
+  let totalPages = 0;
+  let convertedImages = [];
+  let isProcessing = false;
+  let conversionVersion = 0;
+
+  if (typeof pdfjsLib !== "undefined") {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+
+  function showStatus(message, error = false) {
+    status.textContent = message;
+    status.classList.toggle("pdfpng-error", error);
+  }
+
+  function clearImages() {
+    convertedImages.forEach(item => URL.revokeObjectURL(item.url));
+    convertedImages = [];
+
+    previewGrid.innerHTML = "";
+    placeholder.classList.remove("hidden");
+
+    document.getElementById("convertedCount").textContent = "0";
+    downloadZipBtn.disabled = true;
+  }
+
+  function updateConvertButton() {
+    convertBtn.disabled = !selectedFile || isProcessing;
+  }
+
+  function showFileDetails(file) {
+    document.getElementById("fileName").textContent = file.name;
+    document.getElementById("fileSize").textContent =
+      (file.size / (1024 * 1024)).toFixed(2) + " MB";
+
+    document.getElementById("fileDetails").classList.remove("hidden");
+  }
+
+  async function loadPdf(file) {
+    const version = ++conversionVersion;
+
+    selectedFile = null;
+    totalPages = 0;
+    clearImages();
+
+    document.getElementById("pageCount").textContent = "0";
+    document.getElementById("fileDetails").classList.add("hidden");
+    convertBtn.disabled = true;
+
+    if (!file) return;
+
+    const isPdf = file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+
+    if (!isPdf) {
+      showStatus("Please select a valid PDF file.", true);
+      return;
+    }
+
+    if (file.size === 0 || file.size > MAX_SIZE) {
+      showStatus("PDF must be larger than 0 bytes and no more than 25 MB.", true);
+      return;
+    }
+
+    if (typeof pdfjsLib === "undefined") {
+      showStatus("PDF library could not load. Check your internet connection.", true);
+      return;
+    }
+
+    showStatus("Reading PDF file...");
+
+    try {
+      const bytes = await file.arrayBuffer();
+
+      const loadingTask = pdfjsLib.getDocument({
+        data: new Uint8Array(bytes)
+      });
+
+      const pdf = await loadingTask.promise;
+
+      if (version !== conversionVersion) {
+        await pdf.destroy();
+        return;
+      }
+
+      totalPages = pdf.numPages;
+
+      if (!totalPages) {
+        throw new Error("PDF contains no pages.");
+      }
+
+      if (totalPages > MAX_PAGES) {
+        await pdf.destroy();
+        totalPages = 0;
+        throw new Error("Maximum " + MAX_PAGES + " pages are supported in this version.");
+      }
+
+      await pdf.destroy();
+
+      selectedFile = file;
+
+      document.getElementById("pageCount").textContent = totalPages;
+      showFileDetails(file);
+
+      updateConvertButton();
+
+      showStatus("PDF loaded successfully. " + totalPages + " page(s) found.");
+
+    } catch (error) {
+      if (version !== conversionVersion) return;
+
+      selectedFile = null;
+      totalPages = 0;
+
+      document.getElementById("pageCount").textContent = "0";
+      convertBtn.disabled = true;
+
+      showStatus("Could not read PDF: " + error.message, true);
+    }
+  }
+
+  pdfInput.addEventListener("change", () => {
+    loadPdf(pdfInput.files[0]);
+  });
+
+  function canvasToPng(canvas) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error("Could not create PNG image."));
+      }, "image/png");
+    });
+  }
+
+  function renderImageCard(item, index) {
+    const card = document.createElement("div");
+    card.className = "pdfpng-card";
+
+    const image = document.createElement("img");
+    image.src = item.url;
+    image.alt = "PDF page " + (index + 1) + " converted to PNG";
+
+    const title = document.createElement("strong");
+    title.textContent = "Page " + (index + 1);
+
+    const download = document.createElement("button");
+    download.type = "button";
+    download.textContent = "Download PNG";
+
+    download.addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.href = item.url;
+      link.download = "page-" + String(index + 1).padStart(3, "0") + ".png";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    });
+
+    card.appendChild(image);
+    card.appendChild(title);
+    card.appendChild(download);
+
+    previewGrid.appendChild(card);
+  }
+
+  async function convertPdf() {
+    if (!selectedFile || isProcessing) return;
+
+    if (typeof pdfjsLib === "undefined" || typeof JSZip === "undefined") {
+      showStatus("Required libraries could not load. Refresh and try again.", true);
+      return;
+    }
+
+    isProcessing = true;
+    updateConvertButton();
+    clearImages();
+
+    const currentVersion = conversionVersion;
+    let pdf = null;
+
+    try {
+      const bytes = await selectedFile.arrayBuffer();
+
+      const loadingTask = pdfjsLib.getDocument({
+        data: new Uint8Array(bytes)
+      });
+
+      pdf = await loadingTask.promise;
+
+      const scale = Number(document.getElementById("scale").value);
+
+      placeholder.classList.add("hidden");
+
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        if (currentVersion !== conversionVersion) {
+          throw new Error("Conversion cancelled because the PDF was changed.");
+        }
+
+        showStatus("Converting page " + pageNumber + " of " + pdf.numPages + "...");
+
+        const page = await pdf.getPage(pageNumber);
+        const viewport = page.getViewport({ scale });
+
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d", { alpha: false });
+
+        if (!context) {
+          throw new Error("Could not create image canvas.");
+        }
+
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+
+        await page.render({
+          canvasContext: context,
+          viewport: viewport
+        }).promise;
+
+        const blob = await canvasToPng(canvas);
+        const url = URL.createObjectURL(blob);
+
+        const item = { blob, url };
+
+        convertedImages.push(item);
+        renderImageCard(item, pageNumber - 1);
+
+        document.getElementById("convertedCount").textContent =
+          convertedImages.length;
+
+        canvas.width = 0;
+        canvas.height = 0;
+
+        page.cleanup();
+      }
+
+      if (currentVersion !== conversionVersion) {
+        throw new Error("Conversion cancelled.");
+      }
+
+      downloadZipBtn.disabled = false;
+
+      showStatus(
+        "Successfully converted all " + convertedImages.length +
+        " pages. Preview the PNG images and download them."
+      );
+
+    } catch (error) {
+      clearImages();
+      showStatus("Conversion failed: " + error.message, true);
+
+    } finally {
+      if (pdf) {
+        await pdf.destroy().catch(() => {});
+      }
+
+      isProcessing = false;
+      updateConvertButton();
+    }
+  }
+
+  convertBtn.addEventListener("click", convertPdf);
+
+  downloadZipBtn.addEventListener("click", async () => {
+    if (!convertedImages.length) return;
+
+    if (typeof JSZip === "undefined") {
+      showStatus("ZIP library could not load. Check your internet connection.", true);
+      return;
+    }
+
+    downloadZipBtn.disabled = true;
+
+    try {
+      showStatus("Preparing ZIP download...");
+
+      const zip = new JSZip();
+
+      convertedImages.forEach((item, index) => {
+        const filename = "page-" + String(index + 1).padStart(3, "0") + ".png";
+        zip.file(filename, item.blob);
+      });
+
+      const zipBlob = await zip.generateAsync({
+        type: "blob",
+        compression: "DEFLATE",
+        compressionOptions: { level: 3 }
+      });
+
+      const url = URL.createObjectURL(zipBlob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "business-tools-pdf-to-png.zip";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      showStatus("ZIP download started successfully.");
+
+    } catch (error) {
+      showStatus("Could not create ZIP: " + error.message, true);
+
+    } finally {
+      downloadZipBtn.disabled = convertedImages.length === 0;
+    }
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    conversionVersion++;
+
+    selectedFile = null;
+    totalPages = 0;
+    pdfInput.value = "";
+
+    clearImages();
+
+    document.getElementById("pageCount").textContent = "0";
+    document.getElementById("fileDetails").classList.add("hidden");
+
+    convertBtn.disabled = true;
+
+    showStatus("PDF selection and converted images cleared.");
+  });
+
+  document.getElementById("scale").addEventListener("change", () => {
+    clearImages();
+    showStatus("Resolution changed. Convert the PDF again to apply it.");
+  });
+
+})();
+</script>
+
+</body>
+</html>
