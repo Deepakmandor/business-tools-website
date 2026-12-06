@@ -1,0 +1,289 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Remove duplicate lines from text, lists, email addresses, URLs and keywords online. Free browser-based duplicate line remover.">
+  <title>Remove Duplicate Lines - BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .dedupe-wrap{max-width:1000px;margin:40px auto;padding:24px;background:#fff;border:1px solid #e5e5e5;border-radius:14px}
+    .dedupe-wrap h1{text-align:center;margin-bottom:8px}
+    .dedupe-sub{text-align:center;color:#666;margin-bottom:26px}
+    .dedupe-label{display:block;font-weight:600;margin:16px 0 8px}
+    .dedupe-area{width:100%;min-height:190px;padding:14px;border:1px solid #ccc;border-radius:9px;font:15px/1.6 Arial,sans-serif;resize:vertical}
+    .dedupe-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+    .dedupe-option{display:flex;align-items:center;gap:9px;font-size:14px}
+    .dedupe-option input{width:16px;height:16px;accent-color:#424242}
+    .dedupe-field{margin-top:16px}
+    .dedupe-field select{width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;background:#fff}
+    .dedupe-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+    .dedupe-actions button{border:0;border-radius:7px;padding:11px 16px;cursor:pointer;font-weight:600;background:#eee;color:#333}
+    .dedupe-actions button.primary{background:#424242;color:#fff}
+    .dedupe-actions button:hover{opacity:.85}
+    .dedupe-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+    .dedupe-stat{border:1px solid #e5e5e5;border-radius:9px;padding:16px}
+    .dedupe-stat span{display:block;font-size:13px;color:#777;margin-bottom:8px}
+    .dedupe-stat strong{font-size:24px;color:#424242}
+    .dedupe-status{font-size:13px;color:#557b48;margin-top:12px;min-height:18px}
+    .dedupe-note{font-size:13px;color:#777;line-height:1.5;margin-top:18px}
+    @media(max-width:600px){.dedupe-wrap{margin:20px 10px;padding:16px}.dedupe-options{grid-template-columns:1fr}.dedupe-stats{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<main class="dedupe-wrap">
+  <h1>Remove Duplicate Lines</h1>
+  <p class="dedupe-sub">Remove repeated lines from lists, keywords, emails and text instantly.</p>
+
+  <label class="dedupe-label" for="inputText">Paste your list (one item per line)</label>
+  <textarea id="inputText" class="dedupe-area" placeholder="apple&#10;banana&#10;apple&#10;orange&#10;banana"></textarea>
+
+  <div class="dedupe-actions">
+    <button type="button" id="sampleBtn">Load Sample</button>
+    <button type="button" id="clearBtn">Clear</button>
+  </div>
+
+  <label class="dedupe-label">Options</label>
+  <div class="dedupe-options">
+    <label class="dedupe-option">
+      <input type="checkbox" id="ignoreCase" checked>
+      Ignore uppercase/lowercase differences
+    </label>
+    <label class="dedupe-option">
+      <input type="checkbox" id="trimSpaces" checked>
+      Trim spaces at line ends
+    </label>
+    <label class="dedupe-option">
+      <input type="checkbox" id="ignoreInnerSpaces">
+      Ignore repeated spaces inside lines
+    </label>
+    <label class="dedupe-option">
+      <input type="checkbox" id="removeBlank" checked>
+      Remove blank lines
+    </label>
+    <label class="dedupe-option">
+      <input type="checkbox" id="sortAZ">
+      Sort result A–Z
+    </label>
+  </div>
+
+  <div class="dedupe-field">
+    <label class="dedupe-label" for="keepMode">Which occurrence should be kept?</label>
+    <select id="keepMode">
+      <option value="first">Keep first occurrence</option>
+      <option value="last">Keep last occurrence</option>
+    </select>
+  </div>
+
+  <div class="dedupe-actions">
+    <button type="button" class="primary" id="removeBtn">Remove Duplicates</button>
+  </div>
+
+  <div class="dedupe-stats">
+    <div class="dedupe-stat">
+      <span>Original Lines</span>
+      <strong id="originalCount">0</strong>
+    </div>
+    <div class="dedupe-stat">
+      <span>Duplicates Removed</span>
+      <strong id="removedCount">0</strong>
+    </div>
+    <div class="dedupe-stat">
+      <span>Unique Lines</span>
+      <strong id="uniqueCount">0</strong>
+    </div>
+  </div>
+
+  <label class="dedupe-label" for="outputText">Cleaned Result</label>
+  <textarea id="outputText" class="dedupe-area" readonly placeholder="Your unique lines will appear here..."></textarea>
+
+  <div class="dedupe-actions">
+    <button type="button" class="primary" id="copyBtn">Copy Result</button>
+    <button type="button" id="downloadBtn">Download TXT</button>
+    <button type="button" id="useResultBtn">Use Result as Input</button>
+  </div>
+
+  <div class="dedupe-status" id="status" aria-live="polite"></div>
+
+  <p class="dedupe-note">
+    Privacy: All processing happens in your browser. Your pasted text is not uploaded to a server.
+    Duplicate comparison is performed line by line. Different punctuation or spelling is treated as different text.
+  </p>
+</main>
+
+<script>
+(() => {
+  const input = document.getElementById("inputText");
+  const output = document.getElementById("outputText");
+  const status = document.getElementById("status");
+
+  const controls = {
+    ignoreCase: document.getElementById("ignoreCase"),
+    trimSpaces: document.getElementById("trimSpaces"),
+    ignoreInnerSpaces: document.getElementById("ignoreInnerSpaces"),
+    removeBlank: document.getElementById("removeBlank"),
+    sortAZ: document.getElementById("sortAZ"),
+    keepMode: document.getElementById("keepMode")
+  };
+
+  const originalCount = document.getElementById("originalCount");
+  const removedCount = document.getElementById("removedCount");
+  const uniqueCount = document.getElementById("uniqueCount");
+
+  function normalizeLine(line) {
+    let value = line;
+
+    if (controls.trimSpaces.checked) {
+      value = value.trim();
+    }
+
+    if (controls.ignoreInnerSpaces.checked) {
+      value = value.replace(/\s+/gu, " ");
+    }
+
+    if (controls.ignoreCase.checked) {
+      value = value.toLocaleLowerCase();
+    }
+
+    return value;
+  }
+
+  function processLines() {
+    const lines = input.value.split(/\r\n|\n|\r/);
+    const original = lines.length;
+    const seen = new Set();
+    const result = [];
+
+    if (controls.keepMode.value === "last") {
+      for (let i = lines.length - 1; i >= 0; i--) {
+        const line = lines[i];
+
+        if (controls.removeBlank.checked && !line.trim()) {
+          continue;
+        }
+
+        const key = normalizeLine(line);
+
+        if (!seen.has(key)) {
+          seen.add(key);
+          result.push(line);
+        }
+      }
+      result.reverse();
+    } else {
+      for (const line of lines) {
+        if (controls.removeBlank.checked && !line.trim()) {
+          continue;
+        }
+
+        const key = normalizeLine(line);
+
+        if (!seen.has(key)) {
+          seen.add(key);
+          result.push(line);
+        }
+      }
+    }
+
+    if (controls.sortAZ.checked) {
+      result.sort((a, b) =>
+        a.localeCompare(b, undefined, { sensitivity: "base", numeric: true })
+      );
+    }
+
+    output.value = result.join("\n");
+
+    originalCount.textContent = original;
+    uniqueCount.textContent = result.length;
+    removedCount.textContent = original - result.length;
+
+    status.textContent = "Duplicate removal completed.";
+  }
+
+  document.getElementById("removeBtn").addEventListener("click", processLines);
+
+  document.getElementById("sampleBtn").addEventListener("click", () => {
+    input.value = "Apple\nBanana\napple\nOrange\nBanana\nMango\nOrange";
+    processLines();
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    input.value = "";
+    output.value = "";
+    originalCount.textContent = "0";
+    removedCount.textContent = "0";
+    uniqueCount.textContent = "0";
+    status.textContent = "Text cleared.";
+    input.focus();
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", async () => {
+    if (!output.value) {
+      status.textContent = "Process a list first.";
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(output.value);
+      status.textContent = "Result copied successfully.";
+    } catch {
+      output.select();
+      status.textContent = "Select the result and copy it manually.";
+    }
+  });
+
+  document.getElementById("downloadBtn").addEventListener("click", () => {
+    if (!output.value) {
+      status.textContent = "Process a list first.";
+      return;
+    }
+
+    const blob = new Blob(["\uFEFF" + output.value], {
+      type: "text/plain;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "unique-lines.txt";
+    link.click();
+    URL.revokeObjectURL(url);
+
+    status.textContent = "TXT download started.";
+  });
+
+  document.getElementById("useResultBtn").addEventListener("click", () => {
+    if (!output.value) {
+      status.textContent = "No result available.";
+      return;
+    }
+
+    input.value = output.value;
+    processLines();
+    status.textContent = "Result moved into the input box.";
+  });
+
+  Object.values(controls).forEach(control => {
+    control.addEventListener("change", () => {
+      if (input.value) processLines();
+    });
+  });
+
+  input.addEventListener("input", () => {
+    if (input.value) {
+      processLines();
+    } else {
+      output.value = "";
+      originalCount.textContent = "0";
+      removedCount.textContent = "0";
+      uniqueCount.textContent = "0";
+      status.textContent = "";
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
