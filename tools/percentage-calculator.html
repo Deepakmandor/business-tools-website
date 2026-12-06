@@ -1,0 +1,461 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Free Percentage Calculator. Calculate percentages, percentage change, increase, decrease and percentage adjustments instantly.">
+  <title>Percentage Calculator | BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+
+  <style>
+    .calculator-wrap {
+      max-width: 1050px;
+      margin: 45px auto;
+      padding: 24px;
+    }
+
+    .calculator-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .calculator-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .calculator-panel {
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border-color, #e5e7eb);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .field { margin-bottom: 18px; }
+
+    .field label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #d1d5db;
+      border-radius: 9px;
+      font-size: 16px;
+      box-sizing: border-box;
+      background: white;
+    }
+
+    .field input:focus {
+      outline: 2px solid #ad7254;
+      border-color: #ad7254;
+    }
+
+    .result-card {
+      background: #f8f7f5;
+      border-radius: 12px;
+      padding: 17px;
+      margin-top: 18px;
+    }
+
+    .result-label {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .result-value {
+      font-size: 23px;
+      font-weight: 700;
+      margin-top: 5px;
+      color: #424242;
+      overflow-wrap: anywhere;
+    }
+
+    .action-btn {
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 600;
+      margin: 5px 5px 5px 0;
+      background: #eee;
+      color: #333;
+    }
+
+    .result-actions {
+      margin-top: 25px;
+      text-align: center;
+    }
+
+    .error-message {
+      color: #c0392b;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    .info-section {
+      margin-top: 35px;
+      line-height: 1.7;
+    }
+
+    .small-note {
+      color: #666;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 700px) {
+      .calculator-grid { grid-template-columns: 1fr; }
+      .calculator-wrap { padding: 14px; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="calculator-wrap">
+
+    <header class="calculator-header">
+      <h1>Percentage Calculator</h1>
+      <p>Calculate percentages, percentage changes, increases and decreases instantly.</p>
+    </header>
+
+    <div class="calculator-grid">
+
+      <!-- CALCULATOR 1 -->
+      <section class="calculator-panel">
+        <h2>1. Find a Percentage</h2>
+        <p>Calculate what percentage of a number is.</p>
+
+        <div class="field">
+          <label for="percentOne">Percentage (%)</label>
+          <input type="number" id="percentOne" value="20" min="0" step="any">
+        </div>
+
+        <div class="field">
+          <label for="numberOne">Number</label>
+          <input type="number" id="numberOne" value="500" min="0" step="any">
+        </div>
+
+        <div class="result-card">
+          <div class="result-label">Calculated Result</div>
+          <div class="result-value" id="resultOne">100</div>
+        </div>
+        <p class="error-message" id="errorOne" role="alert"></p>
+      </section>
+
+      <!-- CALCULATOR 2 -->
+      <section class="calculator-panel">
+        <h2>2. Percentage Comparison</h2>
+        <p>Find what percentage one number is of another.</p>
+
+        <div class="field">
+          <label for="numberTwo">First Number</label>
+          <input type="number" id="numberTwo" value="500" min="0" step="any">
+        </div>
+
+        <div class="field">
+          <label for="totalTwo">Total / Second Number</label>
+          <input type="number" id="totalTwo" value="2000" min="0" step="any">
+        </div>
+
+        <div class="result-card">
+          <div class="result-label">Percentage</div>
+          <div class="result-value" id="resultTwo">25.00%</div>
+        </div>
+        <p class="error-message" id="errorTwo" role="alert"></p>
+      </section>
+
+      <!-- CALCULATOR 3 -->
+      <section class="calculator-panel">
+        <h2>3. Percentage Increase / Decrease</h2>
+        <p>Compare an original value with a new value.</p>
+
+        <div class="field">
+          <label for="oldValue">Original Value</label>
+          <input type="number" id="oldValue" value="500" min="0" step="any">
+        </div>
+
+        <div class="field">
+          <label for="newValue">New Value</label>
+          <input type="number" id="newValue" value="650" min="0" step="any">
+        </div>
+
+        <div class="result-card">
+          <div class="result-label">Percentage Change</div>
+          <div class="result-value" id="resultThree">30.00% Increase</div>
+        </div>
+        <p class="error-message" id="errorThree" role="alert"></p>
+      </section>
+
+      <!-- CALCULATOR 4 -->
+      <section class="calculator-panel">
+        <h2>4. Add / Remove Percentage</h2>
+        <p>Increase or decrease an amount by a percentage.</p>
+
+        <div class="field">
+          <label for="baseAmount">Original Amount (₹)</label>
+          <input type="number" id="baseAmount" value="1000" min="0" step="any">
+        </div>
+
+        <div class="field">
+          <label for="adjustPercent">Percentage (%)</label>
+          <input type="number" id="adjustPercent" value="18" min="0" step="any">
+        </div>
+
+        <div class="field">
+          <label for="adjustType">Calculation</label>
+          <select id="adjustType">
+            <option value="add">Add Percentage</option>
+            <option value="remove">Subtract Percentage</option>
+          </select>
+        </div>
+
+        <div class="result-card">
+          <div class="result-label">Final Amount</div>
+          <div class="result-value" id="resultFour">₹1,180.00</div>
+        </div>
+        <p class="error-message" id="errorFour" role="alert"></p>
+      </section>
+
+    </div>
+
+    <div class="result-actions">
+      <button class="action-btn" id="copyBtn" type="button">
+        Copy All Results
+      </button>
+      <button class="action-btn" id="downloadBtn" type="button">
+        Download CSV
+      </button>
+    </div>
+
+    <p class="error-message" id="exportError" role="alert"></p>
+
+    <section class="info-section">
+      <h2>How to Calculate Percentages?</h2>
+
+      <h3>1. Find a Percentage</h3>
+      <p><strong>Result = (Percentage ÷ 100) × Number</strong></p>
+
+      <h3>2. Percentage Comparison</h3>
+      <p><strong>Percentage = (Part ÷ Total) × 100</strong></p>
+
+      <h3>3. Percentage Increase / Decrease</h3>
+      <p><strong>Percentage Change = ((New Value − Original Value) ÷ Original Value) × 100</strong></p>
+
+      <h3>4. Add or Subtract Percentage</h3>
+      <p><strong>Add: Original Amount × (1 + Percentage ÷ 100)</strong></p>
+      <p><strong>Subtract: Original Amount × (1 − Percentage ÷ 100)</strong></p>
+
+      <p>
+        This calculator provides mathematical estimates. Percentage
+        calculations may be used for discounts, price changes, business
+        analysis and everyday calculations.
+      </p>
+    </section>
+
+  </main>
+
+  <script src="../assets/js/common.js"></script>
+
+  <script>
+    let latestResults = null;
+
+    function formatNumber(value) {
+      return value.toLocaleString("en-IN", {
+        maximumFractionDigits: 6
+      });
+    }
+
+    function formatCurrency(value) {
+      return "₹" + value.toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function readValues(ids) {
+      const values = ids.map(id => {
+        const input = document.getElementById(id);
+        return {
+          value: Number(input.value),
+          empty: input.value.trim() === ""
+        };
+      });
+
+      if (values.some(item =>
+        item.empty || !Number.isFinite(item.value) || item.value < 0
+      )) {
+        return null;
+      }
+
+      return values.map(item => item.value);
+    }
+
+    function setError(id, message) {
+      document.getElementById(id).textContent = message;
+    }
+
+    function calculateAll() {
+      const one = readValues(["percentOne", "numberOne"]);
+      const two = readValues(["numberTwo", "totalTwo"]);
+      const three = readValues(["oldValue", "newValue"]);
+      const four = readValues(["baseAmount", "adjustPercent"]);
+
+      const adjustType = document.getElementById("adjustType").value;
+
+      const results = {};
+
+      // 1. Find Percentage
+      if (one) {
+        results.one = (one[0] / 100) * one[1];
+        document.getElementById("resultOne").textContent =
+          formatNumber(results.one);
+        setError("errorOne", "");
+      } else {
+        results.one = null;
+        document.getElementById("resultOne").textContent = "—";
+        setError("errorOne", "Enter valid non-negative numbers.");
+      }
+
+      // 2. Percentage Comparison
+      if (two && two[1] > 0) {
+        results.two = (two[0] / two[1]) * 100;
+        document.getElementById("resultTwo").textContent =
+          formatNumber(results.two) + "%";
+        setError("errorTwo", "");
+      } else {
+        results.two = null;
+        document.getElementById("resultTwo").textContent = "—";
+        setError(
+          "errorTwo",
+          two ? "Total / Second Number must be greater than zero." :
+          "Enter valid non-negative numbers."
+        );
+      }
+
+      // 3. Percentage Increase / Decrease
+      if (three && three[0] > 0) {
+        results.three = ((three[1] - three[0]) / three[0]) * 100;
+
+        let changeText;
+        if (results.three > 0) {
+          changeText = formatNumber(results.three) + "% Increase";
+        } else if (results.three < 0) {
+          changeText = formatNumber(Math.abs(results.three)) + "% Decrease";
+        } else {
+          changeText = "No Change (0%)";
+        }
+
+        document.getElementById("resultThree").textContent = changeText;
+        setError("errorThree", "");
+      } else {
+        results.three = null;
+        document.getElementById("resultThree").textContent = "—";
+        setError(
+          "errorThree",
+          three ? "Original Value must be greater than zero." :
+          "Enter valid non-negative numbers."
+        );
+      }
+
+      // 4. Add / Remove Percentage
+      if (four && ["add", "remove"].includes(adjustType)) {
+        const changeAmount = four[0] * four[1] / 100;
+
+        results.four = adjustType === "add"
+          ? four[0] + changeAmount
+          : four[0] - changeAmount;
+
+        document.getElementById("resultFour").textContent =
+          formatCurrency(results.four);
+
+        setError("errorFour", "");
+      } else {
+        results.four = null;
+        document.getElementById("resultFour").textContent = "—";
+        setError("errorFour", "Enter valid non-negative numbers.");
+      }
+
+      latestResults = results;
+    }
+
+    const inputIds = [
+      "percentOne", "numberOne",
+      "numberTwo", "totalTwo",
+      "oldValue", "newValue",
+      "baseAmount", "adjustPercent",
+      "adjustType"
+    ];
+
+    inputIds.forEach(id => {
+      document.getElementById(id).addEventListener("input", calculateAll);
+      document.getElementById(id).addEventListener("change", calculateAll);
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      calculateAll();
+
+      const r = latestResults;
+
+      const lines = [
+        "Percentage Calculator Results",
+        "Find Percentage: " + (r.one === null ? "Invalid input" : formatNumber(r.one)),
+        "Percentage Comparison: " + (r.two === null ? "Invalid input" : formatNumber(r.two) + "%"),
+        "Percentage Change: " + (r.three === null ? "Invalid input" : formatNumber(r.three) + "%"),
+        "Add / Remove Percentage: " + (r.four === null ? "Invalid input" : formatCurrency(r.four))
+      ];
+
+      try {
+        await navigator.clipboard.writeText(lines.join("\n"));
+        document.getElementById("copyBtn").textContent = "Copied!";
+        setError("exportError", "");
+      } catch {
+        setError("exportError", "Copy failed. Please use a supported browser.");
+      }
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      calculateAll();
+
+      const r = latestResults;
+
+      const rows = [
+        ["Calculation", "Result"],
+        ["Find Percentage", r.one === null ? "Invalid input" : r.one],
+        ["Percentage Comparison", r.two === null ? "Invalid input" : r.two + "%"],
+        ["Percentage Change", r.three === null ? "Invalid input" : r.three + "%"],
+        ["Add / Remove Percentage", r.four === null ? "Invalid input" : r.four.toFixed(2)]
+      ];
+
+      const csv = rows.map(row =>
+        row.map(value =>
+          '"' + String(value).replace(/"/g, '""') + '"'
+        ).join(",")
+      ).join("\n");
+
+      const blob = new Blob(["\uFEFF" + csv], {
+        type: "text/csv;charset=utf-8;"
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "percentage-calculator-results.csv";
+      link.click();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      setError("exportError", "");
+    });
+
+    calculateAll();
+  </script>
+</body>
+</html>
