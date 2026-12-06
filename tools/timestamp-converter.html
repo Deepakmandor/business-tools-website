@@ -1,0 +1,521 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Free Unix Timestamp Converter. Convert timestamps to dates and dates to Unix timestamps instantly.">
+  <title>Timestamp Converter - BusinessTools</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #f5f5f5;
+      color: #333;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 30px auto;
+      padding: 28px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.06);
+    }
+
+    h1, h2 { color: #424242; }
+
+    h1 { margin-top: 0; }
+
+    p {
+      color: #666;
+      line-height: 1.6;
+    }
+
+    .section {
+      margin-top: 28px;
+      padding: 20px;
+      background: #fafafa;
+      border: 1px solid #eee;
+      border-radius: 9px;
+    }
+
+    label {
+      display: block;
+      margin: 16px 0 8px;
+      font-weight: bold;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      font-size: 15px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #ad7254;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 12px;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 7px;
+      background: #ad7254;
+      color: #fff;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover { opacity: .9; }
+
+    button.secondary { background: #424242; }
+
+    button.light {
+      background: #e8e8e8;
+      color: #333;
+    }
+
+    .result {
+      margin-top: 20px;
+      padding: 16px;
+      background: #fff;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .result-row:last-child { border-bottom: none; }
+
+    .result-label {
+      color: #666;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .result-value {
+      font-family: Consolas, monospace;
+      font-size: 14px;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    .copy-btn {
+      padding: 7px 11px;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .status {
+      display: none;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    .success {
+      display: block;
+      background: #e8f5e9;
+      color: #246b2b;
+    }
+
+    .error {
+      display: block;
+      background: #ffebee;
+      color: #b71c1c;
+    }
+
+    .note {
+      margin-top: 22px;
+      padding: 14px;
+      background: #fff8f3;
+      border-left: 4px solid #ad7254;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .container { margin: 10px auto; padding: 18px; }
+      .grid { grid-template-columns: 1fr; }
+      .result-row { flex-wrap: wrap; }
+      .result-value { text-align: left; }
+      button { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <h1>Timestamp Converter</h1>
+
+    <p>
+      Convert Unix timestamps into readable dates and times.
+      You can also convert dates into Unix timestamps in seconds
+      or milliseconds.
+    </p>
+
+    <section class="section">
+      <h2>Timestamp to Date</h2>
+
+      <label for="timestampInput">Enter Unix Timestamp</label>
+
+      <div class="grid">
+        <input
+          type="number"
+          id="timestampInput"
+          placeholder="Example: 1735689600"
+          step="any"
+        >
+
+        <select id="timestampUnit">
+          <option value="seconds">Seconds</option>
+          <option value="milliseconds">Milliseconds</option>
+          <option value="auto">Auto Detect</option>
+        </select>
+      </div>
+
+      <div class="buttons">
+        <button id="convertToDateBtn" type="button">
+          Convert to Date
+        </button>
+        <button id="currentTimeBtn" type="button" class="light">
+          Current Timestamp
+        </button>
+      </div>
+
+      <div id="dateResult" class="result" hidden>
+        <div class="result-row">
+          <span class="result-label">Local Date & Time</span>
+          <span class="result-value" id="localDate"></span>
+        </div>
+
+        <div class="result-row">
+          <span class="result-label">UTC Date & Time</span>
+          <span class="result-value" id="utcDate"></span>
+        </div>
+
+        <div class="result-row">
+          <span class="result-label">ISO 8601</span>
+          <span class="result-value" id="isoDate"></span>
+        </div>
+
+        <div class="result-row">
+          <span class="result-label">Unix Seconds</span>
+          <span class="result-value" id="unixSeconds"></span>
+          <button class="copy-btn" data-copy="unixSeconds">Copy</button>
+        </div>
+
+        <div class="result-row">
+          <span class="result-label">Unix Milliseconds</span>
+          <span class="result-value" id="unixMilliseconds"></span>
+          <button class="copy-btn" data-copy="unixMilliseconds">Copy</button>
+        </div>
+      </div>
+
+      <div id="timestampStatus" class="status" role="status"></div>
+    </section>
+
+    <section class="section">
+      <h2>Date to Timestamp</h2>
+
+      <label for="dateInput">Select Date & Time</label>
+
+      <input type="datetime-local" id="dateInput" step="1">
+
+      <div class="buttons">
+        <button id="convertToTimestampBtn" type="button">
+          Convert to Timestamp
+        </button>
+        <button id="nowBtn" type="button" class="light">
+          Use Current Date & Time
+        </button>
+      </div>
+
+      <div id="timestampResult" class="result" hidden>
+        <div class="result-row">
+          <span class="result-label">Unix Seconds</span>
+          <span class="result-value" id="convertedSeconds"></span>
+          <button class="copy-btn" data-copy="convertedSeconds">Copy</button>
+        </div>
+
+        <div class="result-row">
+          <span class="result-label">Unix Milliseconds</span>
+          <span class="result-value" id="convertedMilliseconds"></span>
+          <button class="copy-btn" data-copy="convertedMilliseconds">Copy</button>
+        </div>
+
+        <div class="result-row">
+          <span class="result-label">UTC Date & Time</span>
+          <span class="result-value" id="convertedUTC"></span>
+        </div>
+      </div>
+
+      <div id="dateStatus" class="status" role="status"></div>
+    </section>
+
+    <div id="copyStatus" class="status" role="status"></div>
+
+    <div class="note">
+      <strong>Important:</strong> Unix timestamps are measured from
+      January 1, 1970 at 00:00:00 UTC. The Date & Time input uses
+      your device's local timezone. UTC output is shown separately.
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const timestampInput = document.getElementById("timestampInput");
+      const timestampUnit = document.getElementById("timestampUnit");
+      const dateInput = document.getElementById("dateInput");
+
+      const dateResult = document.getElementById("dateResult");
+      const timestampResult = document.getElementById("timestampResult");
+
+      const timestampStatus = document.getElementById("timestampStatus");
+      const dateStatus = document.getElementById("dateStatus");
+      const copyStatus = document.getElementById("copyStatus");
+
+      function showStatus(element, message, type) {
+        element.textContent = message;
+        element.className = "status " + type;
+      }
+
+      function clearStatus(element) {
+        element.textContent = "";
+        element.className = "status";
+      }
+
+      function formatLocalDate(date) {
+        return date.toLocaleString();
+      }
+
+      function formatUTCDate(date) {
+        return date.toUTCString();
+      }
+
+      function formatDateInput(date) {
+        const pad = value => String(value).padStart(2, "0");
+
+        return (
+          date.getFullYear() + "-" +
+          pad(date.getMonth() + 1) + "-" +
+          pad(date.getDate()) + "T" +
+          pad(date.getHours()) + ":" +
+          pad(date.getMinutes()) + ":" +
+          pad(date.getSeconds())
+        );
+      }
+
+      document.getElementById("convertToDateBtn")
+        .addEventListener("click", function () {
+          clearStatus(timestampStatus);
+          clearStatus(copyStatus);
+
+          dateResult.hidden = true;
+
+          const rawValue = timestampInput.value.trim();
+
+          if (!rawValue) {
+            showStatus(
+              timestampStatus,
+              "Please enter a Unix timestamp.",
+              "error"
+            );
+            return;
+          }
+
+          const value = Number(rawValue);
+
+          if (!Number.isFinite(value)) {
+            showStatus(
+              timestampStatus,
+              "Please enter a valid numeric timestamp.",
+              "error"
+            );
+            return;
+          }
+
+          let milliseconds;
+
+          if (timestampUnit.value === "seconds") {
+            milliseconds = value * 1000;
+          } else if (timestampUnit.value === "milliseconds") {
+            milliseconds = value;
+          } else {
+            milliseconds = Math.abs(value) >= 1e11
+              ? value
+              : value * 1000;
+          }
+
+          const date = new Date(milliseconds);
+
+          if (!Number.isFinite(date.getTime())) {
+            showStatus(
+              timestampStatus,
+              "Timestamp is outside the supported date range.",
+              "error"
+            );
+            return;
+          }
+
+          document.getElementById("localDate").textContent =
+            formatLocalDate(date);
+
+          document.getElementById("utcDate").textContent =
+            formatUTCDate(date);
+
+          document.getElementById("isoDate").textContent =
+            date.toISOString();
+
+          document.getElementById("unixSeconds").textContent =
+            Math.floor(milliseconds / 1000);
+
+          document.getElementById("unixMilliseconds").textContent =
+            milliseconds;
+
+          dateResult.hidden = false;
+
+          showStatus(
+            timestampStatus,
+            "Timestamp converted successfully.",
+            "success"
+          );
+        });
+
+      document.getElementById("currentTimeBtn")
+        .addEventListener("click", function () {
+          const now = Date.now();
+
+          timestampInput.value = now;
+          timestampUnit.value = "milliseconds";
+
+          document.getElementById("convertToDateBtn").click();
+        });
+
+      document.getElementById("convertToTimestampBtn")
+        .addEventListener("click", function () {
+          clearStatus(dateStatus);
+          clearStatus(copyStatus);
+
+          timestampResult.hidden = true;
+
+          if (!dateInput.value) {
+            showStatus(
+              dateStatus,
+              "Please select a date and time.",
+              "error"
+            );
+            return;
+          }
+
+          const date = new Date(dateInput.value);
+
+          if (!Number.isFinite(date.getTime())) {
+            showStatus(
+              dateStatus,
+              "Please enter a valid date and time.",
+              "error"
+            );
+            return;
+          }
+
+          const milliseconds = date.getTime();
+          const seconds = Math.floor(milliseconds / 1000);
+
+          document.getElementById("convertedSeconds").textContent =
+            seconds;
+
+          document.getElementById("convertedMilliseconds").textContent =
+            milliseconds;
+
+          document.getElementById("convertedUTC").textContent =
+            date.toUTCString();
+
+          timestampResult.hidden = false;
+
+          showStatus(
+            dateStatus,
+            "Date converted successfully.",
+            "success"
+          );
+        });
+
+      document.getElementById("nowBtn")
+        .addEventListener("click", function () {
+          dateInput.value = formatDateInput(new Date());
+
+          document.getElementById("convertToTimestampBtn").click();
+        });
+
+      document.querySelectorAll("[data-copy]")
+        .forEach(function (button) {
+          button.addEventListener("click", async function () {
+            const targetId = button.getAttribute("data-copy");
+            const target = document.getElementById(targetId);
+
+            if (!target || !target.textContent) {
+              showStatus(
+                copyStatus,
+                "Nothing to copy.",
+                "error"
+              );
+              return;
+            }
+
+            try {
+              await navigator.clipboard.writeText(target.textContent);
+
+              showStatus(
+                copyStatus,
+                "Copied successfully.",
+                "success"
+              );
+
+            } catch (error) {
+              showStatus(
+                copyStatus,
+                "Copy failed. Please copy the value manually.",
+                "error"
+              );
+            }
+          });
+        });
+
+      dateInput.value = formatDateInput(new Date());
+
+    })();
+  </script>
+</body>
+</html>
