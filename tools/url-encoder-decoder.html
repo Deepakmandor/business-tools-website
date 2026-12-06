@@ -1,0 +1,272 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Free URL Encoder and Decoder. Encode special characters, decode URL strings and process multiple URLs in your browser.">
+  <title>URL Encoder & Decoder - BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .url-wrap{max-width:1000px;margin:40px auto;padding:24px;background:#fff;border:1px solid #e5e5e5;border-radius:14px}
+    .url-wrap h1{text-align:center;margin-bottom:8px}
+    .url-sub{text-align:center;color:#666;margin-bottom:26px}
+    .url-label{display:block;font-weight:600;margin:16px 0 8px}
+    .url-area{width:100%;min-height:170px;padding:14px;border:1px solid #ccc;border-radius:9px;font:15px/1.6 Arial,sans-serif;resize:vertical}
+    .url-controls{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+    .url-controls button,.url-actions button{border:0;border-radius:7px;padding:11px 16px;cursor:pointer;font-weight:600;background:#eee;color:#333}
+    .url-controls button.active,.url-actions button.primary{background:#424242;color:white}
+    .url-controls button:hover,.url-actions button:hover{opacity:.85}
+    .url-field{margin-top:15px}
+    .url-field label{font-size:14px;font-weight:600}
+    .url-field select{display:block;width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;margin-top:8px;background:#fff}
+    .url-check{display:flex;gap:9px;align-items:center;font-size:14px;margin-top:14px}
+    .url-check input{width:16px;height:16px;accent-color:#424242}
+    .url-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}
+    .url-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}
+    .url-stat{border:1px solid #e5e5e5;border-radius:9px;padding:15px}
+    .url-stat span{display:block;font-size:13px;color:#777;margin-bottom:7px}
+    .url-stat strong{font-size:22px;color:#424242}
+    .url-status{font-size:13px;color:#557b48;margin-top:12px;min-height:18px}
+    .url-error{color:#b42318}
+    .url-note{font-size:13px;color:#777;line-height:1.5;margin-top:18px}
+    @media(max-width:600px){.url-wrap{margin:20px 10px;padding:16px}.url-stats{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<main class="url-wrap">
+  <h1>URL Encoder & Decoder</h1>
+  <p class="url-sub">Encode special characters and decode URL text instantly.</p>
+
+  <label class="url-label" for="inputText">Enter your text or URL</label>
+  <textarea id="inputText" class="url-area" placeholder="Example: Hello World! Search & Development"></textarea>
+
+  <label class="url-label">Choose operation</label>
+  <div class="url-controls">
+    <button type="button" class="active" data-direction="encode">Encode</button>
+    <button type="button" data-direction="decode">Decode</button>
+  </div>
+
+  <div class="url-field">
+    <label for="encodingMode">Encoding type</label>
+    <select id="encodingMode">
+      <option value="component">URL Component (for individual values)</option>
+      <option value="full">Full URL (preserves URL structure)</option>
+      <option value="form">Form Data (spaces become +)</option>
+    </select>
+  </div>
+
+  <label class="url-check">
+    <input type="checkbox" id="batchMode">
+    Process each line separately (Batch Mode)
+  </label>
+
+  <div class="url-actions">
+    <button type="button" class="primary" id="convertBtn">Convert</button>
+    <button type="button" id="sampleBtn">Load Sample</button>
+    <button type="button" id="swapBtn">Swap Input / Output</button>
+    <button type="button" id="clearBtn">Clear</button>
+  </div>
+
+  <div class="url-stats">
+    <div class="url-stat">
+      <span>Input Characters</span>
+      <strong id="inputLength">0</strong>
+    </div>
+    <div class="url-stat">
+      <span>Output Characters</span>
+      <strong id="outputLength">0</strong>
+    </div>
+  </div>
+
+  <label class="url-label" for="outputText">Converted Result</label>
+  <textarea id="outputText" class="url-area" readonly placeholder="Your result will appear here..."></textarea>
+
+  <div class="url-actions">
+    <button type="button" class="primary" id="copyBtn">Copy Result</button>
+    <button type="button" id="downloadBtn">Download TXT</button>
+  </div>
+
+  <div class="url-status" id="status" aria-live="polite"></div>
+
+  <p class="url-note">
+    Privacy: All conversion happens in your browser. Your text is not uploaded to a server.
+    Component mode is best for individual query values. Full URL mode preserves URL structure.
+    Form mode uses + for spaces. Do not share URLs containing passwords or private tokens.
+  </p>
+</main>
+
+<script>
+(() => {
+  const input = document.getElementById("inputText");
+  const output = document.getElementById("outputText");
+  const mode = document.getElementById("encodingMode");
+  const batch = document.getElementById("batchMode");
+  const status = document.getElementById("status");
+  const inputLength = document.getElementById("inputLength");
+  const outputLength = document.getElementById("outputLength");
+  const directionButtons = document.querySelectorAll("[data-direction]");
+
+  let direction = "encode";
+
+  function encodeValue(value, type) {
+    if (type === "component") return encodeURIComponent(value);
+
+    if (type === "full") return encodeURI(value);
+
+    if (type === "form") {
+      return new URLSearchParams([["value", value]])
+        .toString()
+        .slice("value=".length);
+    }
+
+    return value;
+  }
+
+  function decodeValue(value, type) {
+    if (type === "component") return decodeURIComponent(value);
+
+    if (type === "full") return decodeURI(value);
+
+    if (type === "form") {
+      return new URLSearchParams("value=" + value).get("value");
+    }
+
+    return value;
+  }
+
+  function convert() {
+    const text = input.value;
+    const type = mode.value;
+
+    inputLength.textContent = [...text].length;
+
+    if (!text) {
+      output.value = "";
+      outputLength.textContent = "0";
+      status.textContent = "Enter some text first.";
+      status.classList.remove("url-error");
+      return;
+    }
+
+    try {
+      let result;
+
+      if (batch.checked) {
+        result = text.split(/\r\n|\n|\r/).map(line => {
+          return direction === "encode"
+            ? encodeValue(line, type)
+            : decodeValue(line, type);
+        }).join("\n");
+      } else {
+        result = direction === "encode"
+          ? encodeValue(text, type)
+          : decodeValue(text, type);
+      }
+
+      output.value = result;
+      outputLength.textContent = [...result].length;
+      status.textContent = "Conversion completed successfully.";
+      status.classList.remove("url-error");
+
+    } catch (error) {
+      output.value = "";
+      outputLength.textContent = "0";
+      status.textContent = "Invalid encoded text. Please check the input and try again.";
+      status.classList.add("url-error");
+    }
+  }
+
+  directionButtons.forEach(button => {
+    button.addEventListener("click", () => {
+      direction = button.dataset.direction;
+
+      directionButtons.forEach(item => item.classList.remove("active"));
+      button.classList.add("active");
+
+      convert();
+    });
+  });
+
+  document.getElementById("convertBtn").addEventListener("click", convert);
+
+  input.addEventListener("input", convert);
+  mode.addEventListener("change", convert);
+  batch.addEventListener("change", convert);
+
+  document.getElementById("sampleBtn").addEventListener("click", () => {
+    input.value = direction === "encode"
+      ? "Hello World! Search & Development\nBusiness Tools India"
+      : "Hello%20World!%20Search%20%26%20Development\nBusiness%20Tools%20India";
+    convert();
+  });
+
+  document.getElementById("swapBtn").addEventListener("click", () => {
+    if (!output.value) {
+      status.textContent = "Convert some text first.";
+      return;
+    }
+
+    input.value = output.value;
+    direction = direction === "encode" ? "decode" : "encode";
+
+    directionButtons.forEach(button => {
+      button.classList.toggle("active", button.dataset.direction === direction);
+    });
+
+    convert();
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    input.value = "";
+    output.value = "";
+    inputLength.textContent = "0";
+    outputLength.textContent = "0";
+    status.textContent = "";
+    status.classList.remove("url-error");
+    input.focus();
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", async () => {
+    if (!output.value) {
+      status.textContent = "Convert some text first.";
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(output.value);
+      status.textContent = "Result copied successfully.";
+      status.classList.remove("url-error");
+    } catch {
+      output.select();
+      status.textContent = "Select the result and copy it manually.";
+    }
+  });
+
+  document.getElementById("downloadBtn").addEventListener("click", () => {
+    if (!output.value) {
+      status.textContent = "Convert some text first.";
+      return;
+    }
+
+    const blob = new Blob(["\uFEFF" + output.value], {
+      type: "text/plain;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "url-conversion.txt";
+    link.click();
+    URL.revokeObjectURL(url);
+
+    status.textContent = "TXT download started.";
+  });
+
+  convert();
+})();
+</script>
+
+</body>
+</html>
