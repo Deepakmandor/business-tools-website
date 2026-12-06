@@ -1,0 +1,841 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Create professional business quotations online with item details, discounts and GST. Print or save your quotation as PDF for free.">
+  <title>Quotation Generator | BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+
+  <style>
+    .quote-wrap {
+      max-width: 1100px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+
+    .page-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .quote-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border-color, #e5e7eb);
+      border-radius: 14px;
+      padding: 22px;
+    }
+
+    .panel h2 {
+      margin-top: 0;
+      font-size: 20px;
+    }
+
+    .field { margin-bottom: 15px; }
+
+    .field label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 7px;
+      font-size: 14px;
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      box-sizing: border-box;
+      background: white;
+    }
+
+    .field textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .item-row {
+      display: grid;
+      grid-template-columns: 2fr .8fr 1fr 34px;
+      gap: 7px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    .item-row input {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 7px;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      box-sizing: border-box;
+      font-size: 13px;
+    }
+
+    .remove-item {
+      border: 0;
+      background: #fce8e8;
+      color: #b42318;
+      border-radius: 7px;
+      height: 35px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .btn {
+      padding: 11px 16px;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      margin: 5px 5px 5px 0;
+    }
+
+    .btn-primary {
+      background: #424242;
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #eee;
+      color: #333;
+    }
+
+    .btn-add {
+      background: #f1eee9;
+      color: #424242;
+      width: 100%;
+    }
+
+    .quote-preview {
+      background: white;
+      color: #252525;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 25px;
+      overflow: hidden;
+    }
+
+    .quote-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      border-bottom: 2px solid #ad7254;
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+    }
+
+    .quote-title {
+      font-size: 27px;
+      font-weight: 800;
+      color: #424242;
+    }
+
+    .quote-number {
+      text-align: right;
+      font-size: 13px;
+    }
+
+    .quote-parties {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .quote-parties h3 {
+      font-size: 13px;
+      color: #777;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+
+    .quote-parties p {
+      font-size: 13px;
+      line-height: 1.6;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .quote-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-bottom: 18px;
+    }
+
+    .quote-table th {
+      background: #424242;
+      color: white;
+      text-align: left;
+      padding: 10px 7px;
+    }
+
+    .quote-table td {
+      padding: 10px 7px;
+      border-bottom: 1px solid #e5e5e5;
+      overflow-wrap: anywhere;
+    }
+
+    .quote-table th:last-child,
+    .quote-table td:last-child {
+      text-align: right;
+    }
+
+    .quote-total {
+      max-width: 290px;
+      margin-left: auto;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 0;
+      font-size: 13px;
+    }
+
+    .grand-total {
+      border-top: 2px solid #ad7254;
+      margin-top: 6px;
+      padding-top: 12px;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .quote-notes {
+      border-top: 1px solid #ddd;
+      margin-top: 25px;
+      padding-top: 15px;
+      font-size: 12px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .quote-footer {
+      text-align: center;
+      margin-top: 30px;
+      font-size: 11px;
+      color: #777;
+    }
+
+    .error-message {
+      color: #c0392b;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    .preview-label {
+      font-size: 18px;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+
+    @media (max-width: 800px) {
+      .quote-layout { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 500px) {
+      .quote-wrap { padding: 10px; }
+      .panel { padding: 15px; }
+      .field-grid { grid-template-columns: 1fr; }
+      .item-row {
+        grid-template-columns: 1.6fr .7fr .9fr 30px;
+        gap: 4px;
+      }
+      .item-row input { font-size: 11px; padding: 8px 4px; }
+      .quote-preview { padding: 12px; }
+      .quote-title { font-size: 21px; }
+      .quote-table { font-size: 10px; }
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+
+      body * { visibility: hidden !important; }
+
+      #quotePreview,
+      #quotePreview * {
+        visibility: visible !important;
+      }
+
+      #quotePreview {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        border: 0;
+        padding: 0;
+        margin: 0;
+        box-sizing: border-box;
+      }
+
+      .quote-table th {
+        background: #424242 !important;
+        color: white !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="quote-wrap">
+
+    <header class="page-header">
+      <h1>Quotation Generator</h1>
+      <p>Create professional quotations with item details, discounts and GST.</p>
+    </header>
+
+    <div class="quote-layout">
+
+      <section class="panel">
+        <h2>Business Details</h2>
+
+        <div class="field">
+          <label for="businessName">Business Name</label>
+          <input type="text" id="businessName" value="Your Business Name">
+        </div>
+
+        <div class="field">
+          <label for="businessAddress">Business Address</label>
+          <textarea id="businessAddress" placeholder="Business address"></textarea>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="businessPhone">Phone</label>
+            <input type="text" id="businessPhone" placeholder="Phone number">
+          </div>
+          <div class="field">
+            <label for="businessGST">Business GSTIN</label>
+            <input type="text" id="businessGST" placeholder="GSTIN (optional)">
+          </div>
+        </div>
+
+        <hr>
+
+        <h2>Quotation Details</h2>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="quoteNumber">Quotation Number</label>
+            <input type="text" id="quoteNumber" value="QT-001">
+          </div>
+          <div class="field">
+            <label for="quoteDate">Quotation Date</label>
+            <input type="date" id="quoteDate">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="validUntil">Valid Until</label>
+          <input type="date" id="validUntil">
+        </div>
+
+        <hr>
+
+        <h2>Customer Details</h2>
+
+        <div class="field">
+          <label for="customerName">Customer / Company Name</label>
+          <input type="text" id="customerName" placeholder="Customer name">
+        </div>
+
+        <div class="field">
+          <label for="customerAddress">Customer Address</label>
+          <textarea id="customerAddress" placeholder="Customer address"></textarea>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="customerPhone">Customer Phone</label>
+            <input type="text" id="customerPhone" placeholder="Phone number">
+          </div>
+          <div class="field">
+            <label for="customerGST">Customer GSTIN</label>
+            <input type="text" id="customerGST" placeholder="GSTIN (optional)">
+          </div>
+        </div>
+
+        <hr>
+
+        <h2>Quotation Items</h2>
+
+        <div class="item-row" style="font-size:12px;font-weight:600;">
+          <span>Description</span>
+          <span>Qty</span>
+          <span>Price ₹</span>
+          <span></span>
+        </div>
+
+        <div id="itemsContainer"></div>
+
+        <button class="btn btn-add" id="addItemBtn" type="button">
+          + Add Item
+        </button>
+
+        <hr>
+
+        <h2>Discount & Tax</h2>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="discountPercent">Discount (%)</label>
+            <input type="number" id="discountPercent" value="0" min="0" max="100" step="any">
+          </div>
+
+          <div class="field">
+            <label for="gstRate">GST Rate</label>
+            <select id="gstRate">
+              <option value="0">No GST (0%)</option>
+              <option value="5">5%</option>
+              <option value="12">12%</option>
+              <option value="18" selected>18%</option>
+              <option value="28">28%</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="taxType">Tax Type</label>
+          <select id="taxType">
+            <option value="intra">CGST + SGST</option>
+            <option value="inter">IGST</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="terms">Terms & Conditions</label>
+          <textarea id="terms">This quotation is valid until the date mentioned above. Prices and availability are subject to confirmation.</textarea>
+        </div>
+
+        <p id="errorMessage" class="error-message" role="alert" aria-live="polite"></p>
+
+        <button class="btn btn-primary" id="printBtn" type="button">
+          Print / Save PDF
+        </button>
+
+        <button class="btn btn-secondary" id="resetBtn" type="button">
+          Reset Quotation
+        </button>
+      </section>
+
+      <section>
+        <div class="preview-label">Live Quotation Preview</div>
+
+        <div class="quote-preview" id="quotePreview">
+
+          <div class="quote-top">
+            <div>
+              <div class="quote-title">QUOTATION</div>
+              <strong id="previewBusiness">Your Business Name</strong>
+              <p id="previewBusinessAddress" style="font-size:12px;white-space:pre-wrap;"></p>
+              <p id="previewBusinessContact" style="font-size:12px;"></p>
+              <p id="previewBusinessGST" style="font-size:12px;"></p>
+            </div>
+
+            <div class="quote-number">
+              <strong id="previewQuoteNumber">QT-001</strong>
+              <p>Date: <span id="previewDate"></span></p>
+              <p>Valid Until: <span id="previewValidUntil"></span></p>
+            </div>
+          </div>
+
+          <div class="quote-parties">
+            <div>
+              <h3>Prepared For</h3>
+              <p>
+                <strong id="previewCustomer">Customer Name</strong><br>
+                <span id="previewCustomerAddress"></span><br>
+                <span id="previewCustomerPhone"></span><br>
+                <span id="previewCustomerGST"></span>
+              </p>
+            </div>
+
+            <div>
+              <h3>Quotation Summary</h3>
+              <p>
+                Quotation: <strong id="summaryQuote">QT-001</strong><br>
+                Date: <strong id="summaryDate"></strong><br>
+                Valid Until: <strong id="summaryValidUntil"></strong>
+              </p>
+            </div>
+          </div>
+
+          <table class="quote-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th>Qty</th>
+                <th>Rate</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody id="previewItems"></tbody>
+          </table>
+
+          <div class="quote-total">
+            <div class="total-row">
+              <span>Subtotal</span>
+              <strong id="previewSubtotal">₹1,000.00</strong>
+            </div>
+
+            <div class="total-row">
+              <span>Discount</span>
+              <strong id="previewDiscount">₹0.00</strong>
+            </div>
+
+            <div class="total-row">
+              <span>Taxable Amount</span>
+              <strong id="previewTaxable">₹1,000.00</strong>
+            </div>
+
+            <div class="total-row" id="cgstRow">
+              <span>CGST</span>
+              <strong id="previewCGST">₹90.00</strong>
+            </div>
+
+            <div class="total-row" id="sgstRow">
+              <span>SGST</span>
+              <strong id="previewSGST">₹90.00</strong>
+            </div>
+
+            <div class="total-row" id="igstRow" style="display:none;">
+              <span>IGST</span>
+              <strong id="previewIGST">₹180.00</strong>
+            </div>
+
+            <div class="total-row grand-total">
+              <span>Grand Total</span>
+              <strong id="previewGrandTotal">₹1,180.00</strong>
+            </div>
+          </div>
+
+          <div class="quote-notes">
+            <strong>Terms & Conditions</strong>
+            <p id="previewTerms"></p>
+          </div>
+
+          <div class="quote-footer">
+            This is a quotation, not a tax invoice.
+            Generated using BusinessTools.
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="../assets/js/common.js"></script>
+
+  <script>
+    const itemsContainer = document.getElementById("itemsContainer");
+    const errorMessage = document.getElementById("errorMessage");
+
+    function formatCurrency(value) {
+      return "₹" + value.toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function setText(id, value) {
+      document.getElementById(id).textContent = value;
+    }
+
+    function formatDate(value) {
+      if (!value) return "Not specified";
+      const parts = value.split("-");
+      return parts[2] + "/" + parts[1] + "/" + parts[0];
+    }
+
+    function addItem(description = "", quantity = "1", price = "") {
+      const row = document.createElement("div");
+      row.className = "item-row";
+
+      const descriptionInput = document.createElement("input");
+      descriptionInput.type = "text";
+      descriptionInput.className = "item-description";
+      descriptionInput.placeholder = "Item / Service";
+      descriptionInput.value = description;
+      descriptionInput.setAttribute("aria-label", "Item description");
+
+      const quantityInput = document.createElement("input");
+      quantityInput.type = "number";
+      quantityInput.className = "item-quantity";
+      quantityInput.min = "1";
+      quantityInput.step = "1";
+      quantityInput.value = quantity;
+      quantityInput.setAttribute("aria-label", "Item quantity");
+
+      const priceInput = document.createElement("input");
+      priceInput.type = "number";
+      priceInput.className = "item-price";
+      priceInput.min = "0";
+      priceInput.step = "any";
+      priceInput.placeholder = "0.00";
+      priceInput.value = price;
+      priceInput.setAttribute("aria-label", "Item price");
+
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "remove-item";
+      removeButton.textContent = "×";
+      removeButton.setAttribute("aria-label", "Remove item");
+
+      removeButton.addEventListener("click", () => {
+        row.remove();
+        updateQuotation();
+      });
+
+      [descriptionInput, quantityInput, priceInput].forEach(input => {
+        input.addEventListener("input", updateQuotation);
+      });
+
+      row.append(descriptionInput, quantityInput, priceInput, removeButton);
+      itemsContainer.appendChild(row);
+      updateQuotation();
+    }
+
+    function getQuotationData() {
+      const rows = [...itemsContainer.querySelectorAll(".item-row")];
+      const items = [];
+
+      for (const row of rows) {
+        const description = row.querySelector(".item-description").value.trim();
+        const quantityInput = row.querySelector(".item-quantity");
+        const priceInput = row.querySelector(".item-price");
+
+        const quantity = Number(quantityInput.value);
+        const price = Number(priceInput.value);
+
+        if (
+          !description ||
+          quantityInput.value.trim() === "" ||
+          priceInput.value.trim() === "" ||
+          !Number.isFinite(quantity) ||
+          !Number.isFinite(price) ||
+          !Number.isInteger(quantity) ||
+          quantity < 1 ||
+          price < 0
+        ) {
+          return {
+            error: "Each item needs a description, whole-number quantity and valid non-negative price."
+          };
+        }
+
+        const amount = quantity * price;
+
+        if (!Number.isFinite(amount)) {
+          return { error: "An item amount is too large to calculate." };
+        }
+
+        items.push({ description, quantity, price, amount });
+      }
+
+      if (items.length === 0) {
+        return { error: "Please add at least one quotation item." };
+      }
+
+      const subtotal = items.reduce((sum, item) => sum + item.amount, 0);
+      const discountInput = document.getElementById("discountPercent");
+      const discountPercent = Number(discountInput.value);
+      const gstRate = Number(document.getElementById("gstRate").value);
+      const taxType = document.getElementById("taxType").value;
+
+      if (
+        discountInput.value.trim() === "" ||
+        !Number.isFinite(discountPercent) ||
+        discountPercent < 0 ||
+        discountPercent > 100
+      ) {
+        return { error: "Discount must be between 0% and 100%." };
+      }
+
+      const discount = subtotal * discountPercent / 100;
+      const taxable = subtotal - discount;
+      const gstAmount = taxable * gstRate / 100;
+
+      const cgst = taxType === "intra" ? gstAmount / 2 : 0;
+      const sgst = taxType === "intra" ? gstAmount / 2 : 0;
+      const igst = taxType === "inter" ? gstAmount : 0;
+      const grandTotal = taxable + gstAmount;
+
+      if (![subtotal, discount, taxable, gstAmount, grandTotal].every(Number.isFinite)) {
+        return { error: "The quotation total is too large to calculate." };
+      }
+
+      return {
+        items, subtotal, discountPercent, discount,
+        taxable, gstRate, taxType, cgst, sgst, igst, grandTotal
+      };
+    }
+
+    function updateQuotation() {
+      const data = getQuotationData();
+
+      if (data.error) {
+        errorMessage.textContent = data.error;
+        return;
+      }
+
+      errorMessage.textContent = "";
+
+      const businessName = document.getElementById("businessName").value.trim();
+      const businessAddress = document.getElementById("businessAddress").value.trim();
+      const businessPhone = document.getElementById("businessPhone").value.trim();
+      const businessGST = document.getElementById("businessGST").value.trim();
+
+      const customerName = document.getElementById("customerName").value.trim();
+      const customerAddress = document.getElementById("customerAddress").value.trim();
+      const customerPhone = document.getElementById("customerPhone").value.trim();
+      const customerGST = document.getElementById("customerGST").value.trim();
+
+      const quoteNumber = document.getElementById("quoteNumber").value.trim();
+      const quoteDate = document.getElementById("quoteDate").value;
+      const validUntil = document.getElementById("validUntil").value;
+      const terms = document.getElementById("terms").value.trim();
+
+      setText("previewBusiness", businessName || "Your Business Name");
+      setText("previewBusinessAddress", businessAddress);
+      setText("previewBusinessContact", businessPhone ? "Phone: " + businessPhone : "");
+      setText("previewBusinessGST", businessGST ? "GSTIN: " + businessGST : "");
+
+      setText("previewCustomer", customerName || "Customer Name");
+      setText("previewCustomerAddress", customerAddress);
+      setText("previewCustomerPhone", customerPhone ? "Phone: " + customerPhone : "");
+      setText("previewCustomerGST", customerGST ? "GSTIN: " + customerGST : "");
+
+      setText("previewQuoteNumber", quoteNumber || "Quotation");
+      setText("summaryQuote", quoteNumber || "Quotation");
+
+      setText("previewDate", formatDate(quoteDate));
+      setText("summaryDate", formatDate(quoteDate));
+      setText("previewValidUntil", formatDate(validUntil));
+      setText("summaryValidUntil", formatDate(validUntil));
+
+      const previewItems = document.getElementById("previewItems");
+      previewItems.replaceChildren();
+
+      data.items.forEach(item => {
+        const row = document.createElement("tr");
+
+        [
+          item.description,
+          item.quantity,
+          formatCurrency(item.price),
+          formatCurrency(item.amount)
+        ].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+
+        previewItems.appendChild(row);
+      });
+
+      setText("previewSubtotal", formatCurrency(data.subtotal));
+      setText("previewDiscount", formatCurrency(data.discount));
+      setText("previewTaxable", formatCurrency(data.taxable));
+      setText("previewCGST", formatCurrency(data.cgst));
+      setText("previewSGST", formatCurrency(data.sgst));
+      setText("previewIGST", formatCurrency(data.igst));
+      setText("previewGrandTotal", formatCurrency(data.grandTotal));
+      setText("previewTerms", terms || "No additional terms specified.");
+
+      document.getElementById("cgstRow").style.display =
+        data.taxType === "intra" && data.gstRate > 0 ? "flex" : "none";
+
+      document.getElementById("sgstRow").style.display =
+        data.taxType === "intra" && data.gstRate > 0 ? "flex" : "none";
+
+      document.getElementById("igstRow").style.display =
+        data.taxType === "inter" && data.gstRate > 0 ? "flex" : "none";
+    }
+
+    const detailIds = [
+      "businessName", "businessAddress", "businessPhone", "businessGST",
+      "customerName", "customerAddress", "customerPhone", "customerGST",
+      "quoteNumber", "quoteDate", "validUntil", "discountPercent",
+      "gstRate", "taxType", "terms"
+    ];
+
+    detailIds.forEach(id => {
+      const element = document.getElementById(id);
+      element.addEventListener("input", updateQuotation);
+      element.addEventListener("change", updateQuotation);
+    });
+
+    document.getElementById("addItemBtn").addEventListener("click", () => {
+      addItem("", "1", "");
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => {
+      updateQuotation();
+
+      if (errorMessage.textContent) return;
+
+      window.print();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("Reset all quotation details and items?")) return;
+
+      detailIds.forEach(id => {
+        const element = document.getElementById(id);
+
+        if (id === "quoteNumber") element.value = "QT-001";
+        else if (id === "quoteDate") element.value = new Date().toISOString().slice(0, 10);
+        else if (id === "validUntil") element.value = "";
+        else if (id === "discountPercent") element.value = "0";
+        else if (id === "gstRate") element.value = "18";
+        else if (id === "taxType") element.value = "intra";
+        else if (id === "terms") {
+          element.value = "This quotation is valid until the date mentioned above. Prices and availability are subject to confirmation.";
+        } else element.value = "";
+      });
+
+      document.getElementById("businessName").value = "Your Business Name";
+
+      itemsContainer.replaceChildren();
+      addItem("Product / Service", "1", "1000");
+      errorMessage.textContent = "";
+      updateQuotation();
+    });
+
+    document.getElementById("quoteDate").value =
+      new Date().toISOString().slice(0, 10);
+
+    const validityDate = new Date();
+    validityDate.setDate(validityDate.getDate() + 15);
+    document.getElementById("validUntil").value =
+      validityDate.toISOString().slice(0, 10);
+
+    addItem("Product / Service", "1", "1000");
+    updateQuotation();
+  </script>
+</body>
+</html>
