@@ -1,0 +1,446 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Convert JPG and PNG images into PDF online for free. Combine multiple images into one PDF with custom page size, orientation and margins.">
+  <title>JPG to PDF Converter - BusinessTools</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+
+  <style>
+    .jpdf-wrap{max-width:950px;margin:40px auto;padding:24px;background:#fff;border:1px solid #e5e5e5;border-radius:14px}
+    .jpdf-wrap h1{text-align:center;margin-bottom:8px}
+    .jpdf-sub{text-align:center;color:#666;margin-bottom:26px}
+    .jpdf-label{display:block;font-weight:600;margin:17px 0 8px}
+    .jpdf-upload{border:2px dashed #bbb;border-radius:12px;padding:30px 15px;text-align:center;background:#fafafa;cursor:pointer}
+    .jpdf-upload:hover{border-color:#777}
+    .jpdf-upload strong{display:block;margin-bottom:7px}
+    .jpdf-upload p{font-size:13px;color:#777;margin:0}
+    .jpdf-upload input{display:none}
+    .jpdf-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:18px}
+    .jpdf-field label{display:block;font-size:14px;font-weight:600;margin-bottom:7px}
+    .jpdf-field select{width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;background:#fff}
+    .jpdf-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+    .jpdf-actions button{border:0;border-radius:7px;padding:12px 17px;cursor:pointer;font-weight:600;background:#eee;color:#333}
+    .jpdf-actions button.primary{background:#424242;color:#fff}
+    .jpdf-actions button:disabled{opacity:.5;cursor:not-allowed}
+    .jpdf-list{margin-top:20px}
+    .jpdf-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #e5e5e5;border-radius:9px;margin-top:9px}
+    .jpdf-thumb{width:58px;height:58px;object-fit:cover;border-radius:6px;background:#eee;flex-shrink:0}
+    .jpdf-info{flex:1;min-width:0}
+    .jpdf-info strong{display:block;font-size:14px;overflow-wrap:anywhere}
+    .jpdf-info span{font-size:12px;color:#777}
+    .jpdf-remove{border:0;background:#f2f2f2;padding:8px 11px;border-radius:6px;cursor:pointer}
+    .jpdf-status{font-size:13px;color:#557b48;margin-top:14px;min-height:20px;line-height:1.5}
+    .jpdf-error{color:#b42318}
+    .jpdf-note{font-size:13px;color:#777;line-height:1.5;margin-top:18px}
+    @media(max-width:600px){.jpdf-wrap{margin:20px 10px;padding:16px}.jpdf-options{grid-template-columns:1fr}.jpdf-item{gap:8px}.jpdf-thumb{width:48px;height:48px}}
+  </style>
+</head>
+<body>
+
+<main class="jpdf-wrap">
+  <h1>JPG to PDF Converter</h1>
+  <p class="jpdf-sub">Convert multiple JPG and PNG images into one PDF document.</p>
+
+  <label class="jpdf-label">Select Images</label>
+
+  <label class="jpdf-upload" for="imageFiles">
+    <strong>Click to upload images</strong>
+    <p>Select multiple JPG, JPEG or PNG images</p>
+    <p>Maximum 20 images, 10 MB per image</p>
+    <input type="file" id="imageFiles" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple>
+  </label>
+
+  <div class="jpdf-actions">
+    <button type="button" id="addMoreBtn">Add More Images</button>
+    <button type="button" id="clearBtn">Remove All</button>
+  </div>
+
+  <div class="jpdf-list" id="imageList">
+    <p style="color:#888;font-size:14px">No images selected yet.</p>
+  </div>
+
+  <div class="jpdf-options">
+    <div class="jpdf-field">
+      <label for="pageSize">PDF Page Size</label>
+      <select id="pageSize">
+        <option value="a4" selected>A4</option>
+        <option value="letter">Letter</option>
+        <option value="original">Original Image Size</option>
+      </select>
+    </div>
+
+    <div class="jpdf-field">
+      <label for="orientation">Page Orientation</label>
+      <select id="orientation">
+        <option value="auto" selected>Auto (Match Image)</option>
+        <option value="portrait">Portrait</option>
+        <option value="landscape">Landscape</option>
+      </select>
+    </div>
+
+    <div class="jpdf-field">
+      <label for="margin">Page Margin</label>
+      <select id="margin">
+        <option value="0">No Margin</option>
+        <option value="10" selected>Small (10 mm)</option>
+        <option value="20">Medium (20 mm)</option>
+        <option value="30">Large (30 mm)</option>
+      </select>
+    </div>
+
+    <div class="jpdf-field">
+      <label for="imageFit">Image Placement</label>
+      <select id="imageFit">
+        <option value="contain" selected>Fit Entire Image</option>
+        <option value="cover">Fill Page (May Crop)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="jpdf-actions">
+    <button type="button" class="primary" id="convertBtn" disabled>Convert to PDF</button>
+    <button type="button" id="downloadBtn" disabled>Download PDF</button>
+  </div>
+
+  <div class="jpdf-status" id="status" aria-live="polite"></div>
+
+  <p class="jpdf-note">
+    Privacy: Image processing happens in your browser. Your images are not uploaded to our server.
+    Each image is placed on a separate PDF page. Fill Page may crop parts of an image.
+    Very large images may require significant device memory.
+  </p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+
+<script>
+(() => {
+  const fileInput = document.getElementById("imageFiles");
+  const imageList = document.getElementById("imageList");
+  const convertBtn = document.getElementById("convertBtn");
+  const downloadBtn = document.getElementById("downloadBtn");
+  const status = document.getElementById("status");
+
+  let images = [];
+  let generatedPdf = null;
+
+  const MAX_FILES = 20;
+  const MAX_SIZE = 10 * 1024 * 1024;
+
+  function showStatus(message, error = false) {
+    status.textContent = message;
+    status.classList.toggle("jpdf-error", error);
+  }
+
+  function invalidatePdf() {
+    generatedPdf = null;
+    downloadBtn.disabled = true;
+  }
+
+  function formatSize(bytes) {
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function renderList() {
+    imageList.innerHTML = "";
+
+    if (!images.length) {
+      imageList.innerHTML =
+        '<p style="color:#888;font-size:14px">No images selected yet.</p>';
+      convertBtn.disabled = true;
+      return;
+    }
+
+    images.forEach((item, index) => {
+      const row = document.createElement("div");
+      row.className = "jpdf-item";
+
+      const img = document.createElement("img");
+      img.className = "jpdf-thumb";
+      img.src = item.preview;
+      img.alt = "Image preview";
+
+      const info = document.createElement("div");
+      info.className = "jpdf-info";
+
+      const name = document.createElement("strong");
+      name.textContent = (index + 1) + ". " + item.file.name;
+
+      const details = document.createElement("span");
+      details.textContent =
+        formatSize(item.file.size) + " · " +
+        item.width + " × " + item.height + " px";
+
+      info.appendChild(name);
+      info.appendChild(details);
+
+      const remove = document.createElement("button");
+      remove.className = "jpdf-remove";
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.addEventListener("click", () => removeImage(index));
+
+      row.appendChild(img);
+      row.appendChild(info);
+      row.appendChild(remove);
+      imageList.appendChild(row);
+    });
+
+    convertBtn.disabled = images.length === 0;
+  }
+
+  function removeImage(index) {
+    URL.revokeObjectURL(images[index].preview);
+    images.splice(index, 1);
+    invalidatePdf();
+    renderList();
+    showStatus("Image removed.");
+  }
+
+  function loadImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+
+      image.onload = () => {
+        resolve({
+          file,
+          preview: url,
+          width: image.naturalWidth,
+          height: image.naturalHeight
+        });
+      };
+
+      image.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("Could not read image: " + file.name));
+      };
+
+      image.src = url;
+    });
+  }
+
+  async function addFiles(fileList) {
+    const selected = Array.from(fileList);
+    if (!selected.length) return;
+
+    let added = 0;
+    const rejected = [];
+
+    for (const file of selected) {
+      if (images.length >= MAX_FILES) {
+        rejected.push("Maximum 20 images allowed.");
+        break;
+      }
+
+      const extension = file.name.split(".").pop().toLowerCase();
+      const isJpg = ["jpg", "jpeg"].includes(extension) &&
+        (file.type === "image/jpeg" || file.type === "");
+      const isPng = extension === "png" &&
+        (file.type === "image/png" || file.type === "");
+
+      if (!isJpg && !isPng) {
+        rejected.push(file.name + ": JPG or PNG only.");
+        continue;
+      }
+
+      if (file.size > MAX_SIZE) {
+        rejected.push(file.name + ": File exceeds 10 MB.");
+        continue;
+      }
+
+      if (file.size === 0) {
+        rejected.push(file.name + ": Empty file.");
+        continue;
+      }
+
+      try {
+        const item = await loadImage(file);
+        images.push(item);
+        added++;
+      } catch (error) {
+        rejected.push(error.message);
+      }
+    }
+
+    invalidatePdf();
+    renderList();
+
+    if (rejected.length) {
+      showStatus(
+        (added ? added + " image(s) added. " : "") +
+        rejected.join(" "),
+        true
+      );
+    } else {
+      showStatus(added + " image(s) added successfully.");
+    }
+
+    fileInput.value = "";
+  }
+
+  fileInput.addEventListener("change", () => addFiles(fileInput.files));
+
+  document.getElementById("addMoreBtn").addEventListener("click", () => {
+    fileInput.click();
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    images.forEach(item => URL.revokeObjectURL(item.preview));
+    images = [];
+    invalidatePdf();
+    renderList();
+    showStatus("All images removed.");
+  });
+
+  function getPageDimensions(imageWidth, imageHeight) {
+    const pageSize = document.getElementById("pageSize").value;
+    const orientation = document.getElementById("orientation").value;
+
+    let width, height;
+
+    if (pageSize === "a4") {
+      width = 595.28;
+      height = 841.89;
+    } else if (pageSize === "letter") {
+      width = 612;
+      height = 792;
+    } else {
+      // Original image size, converted from pixels at 96 DPI.
+      width = imageWidth * 72 / 96;
+      height = imageHeight * 72 / 96;
+    }
+
+    if (orientation === "landscape" && height > width) {
+      [width, height] = [height, width];
+    } else if (orientation === "portrait" && width > height) {
+      [width, height] = [height, width];
+    } else if (orientation === "auto" && pageSize !== "original") {
+      if (imageWidth > imageHeight && height > width) {
+        [width, height] = [height, width];
+      } else if (imageHeight >= imageWidth && width > height) {
+        [width, height] = [height, width];
+      }
+    }
+
+    return { width, height };
+  }
+
+  async function convertToPdf() {
+    if (!images.length) {
+      showStatus("Please select at least one image.", true);
+      return;
+    }
+
+    if (typeof PDFLib === "undefined") {
+      showStatus("PDF library could not load. Check your internet connection and refresh.", true);
+      return;
+    }
+
+    convertBtn.disabled = true;
+    downloadBtn.disabled = true;
+    showStatus("Creating your PDF. Please wait...");
+
+    try {
+      const { PDFDocument } = PDFLib;
+      const pdfDoc = await PDFDocument.create();
+
+      const marginMm = Number(document.getElementById("margin").value);
+      const margin = marginMm * 72 / 25.4;
+      const fitMode = document.getElementById("imageFit").value;
+
+      for (let index = 0; index < images.length; index++) {
+        const item = images[index];
+        const bytes = await item.file.arrayBuffer();
+
+        let embeddedImage;
+
+        const extension = item.file.name.split(".").pop().toLowerCase();
+
+        if (extension === "png") {
+          embeddedImage = await pdfDoc.embedPng(bytes);
+        } else {
+          embeddedImage = await pdfDoc.embedJpg(bytes);
+        }
+
+        const pageDimensions = getPageDimensions(item.width, item.height);
+        const page = pdfDoc.addPage([
+          pageDimensions.width,
+          pageDimensions.height
+        ]);
+
+        const availableWidth = Math.max(1, pageDimensions.width - margin * 2);
+        const availableHeight = Math.max(1, pageDimensions.height - margin * 2);
+
+        const scaleX = availableWidth / embeddedImage.width;
+        const scaleY = availableHeight / embeddedImage.height;
+
+        const scale = fitMode === "cover"
+          ? Math.max(scaleX, scaleY)
+          : Math.min(scaleX, scaleY);
+
+        const drawWidth = embeddedImage.width * scale;
+        const drawHeight = embeddedImage.height * scale;
+
+        page.drawImage(embeddedImage, {
+          x: (pageDimensions.width - drawWidth) / 2,
+          y: (pageDimensions.height - drawHeight) / 2,
+          width: drawWidth,
+          height: drawHeight
+        });
+
+        showStatus("Processing image " + (index + 1) + " of " + images.length + "...");
+      }
+
+      generatedPdf = await pdfDoc.save();
+      downloadBtn.disabled = false;
+      showStatus("PDF created successfully. " + images.length + " page(s) ready to download.");
+
+    } catch (error) {
+      generatedPdf = null;
+      showStatus("PDF creation failed: " + error.message, true);
+    } finally {
+      convertBtn.disabled = images.length === 0;
+    }
+  }
+
+  convertBtn.addEventListener("click", convertToPdf);
+
+  downloadBtn.addEventListener("click", () => {
+    if (!generatedPdf) {
+      showStatus("Please create the PDF first.", true);
+      return;
+    }
+
+    const blob = new Blob([generatedPdf], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "business-tools-images.pdf";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showStatus("PDF download started.");
+  });
+
+  // Changing PDF options invalidates the previous result.
+  ["pageSize", "orientation", "margin", "imageFit"].forEach(id => {
+    document.getElementById(id).addEventListener("change", invalidatePdf);
+  });
+
+  window.addEventListener("beforeunload", () => {
+    images.forEach(item => URL.revokeObjectURL(item.preview));
+  });
+
+  renderList();
+})();
+</script>
+
+</body>
+</html>
